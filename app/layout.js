@@ -23,7 +23,6 @@ export const metadata = {
   publisher: "GlamFlow",
   category: "Beauty & Skincare",
 
-  // Configuration pour le partage sur les réseaux sociaux
   openGraph: {
     type: "website",
     locale: "fr_MA",
@@ -55,10 +54,10 @@ export const metadata = {
   // Configurations des icônes
   icons: {
     icon: [
-      { url: "/logo.png" },
+      { url: "/glamflow.ico" },
     ],
-    apple: [{ url: "/logo.png" }],
-    shortcut: ["/logo.png"],
+    apple: [{ url: "/glamflow.ico" }],
+    shortcut: ["/glamflow.ico"],
   },
 
   // Autres métadonnées

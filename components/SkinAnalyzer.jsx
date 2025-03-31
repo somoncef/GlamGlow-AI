@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
-import { Camera, Upload, X, RefreshCw, Check, AlertCircle } from 'lucide-react';
+import { Camera, Upload, X, RefreshCw, Check, AlertCircle, Sparkles } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
@@ -31,7 +31,7 @@ const SkinAnalyzer = () => {
 
   const analyzeImage = async () => {
     if (!selectedImage) {
-      setError('Please select an image first');
+      setError('Veuillez d\'abord sélectionner une image');
       return;
     }
 
@@ -55,7 +55,7 @@ const SkinAnalyzer = () => {
       setPrediction(data);
     } catch (err) {
       console.error('Error analyzing image:', err);
-      setError('Error analyzing image. Please try again.');
+      setError('Erreur lors de l\'analyse de l\'image. Veuillez réessayer.');
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +74,7 @@ const SkinAnalyzer = () => {
       }
     } catch (err) {
       console.error('Error accessing camera:', err);
-      setError('Cannot access camera. Please allow camera access or use file upload instead.');
+      setError('Impossible d\'accéder à la caméra. Veuillez autoriser l\'accès à la caméra ou utiliser le téléchargement de fichier.');
       setCameraMode(false);
     }
   };
@@ -120,29 +120,34 @@ const SkinAnalyzer = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <div className="bg-white rounded-2xl shadow-lg p-6 md:p-8">
-        <h2 className="text-3xl font-bold text-center mb-8 text-gray-800">
-          Skin Type Analyzer
-        </h2>
+    <div className="max-w-4xl mx-auto p-6 bg-gradient-to-b from-[#f8b9b5]/10 to-[#7da9d3]/10">
+      <div className="bg-white rounded-3xl shadow-lg p-6 md:p-8 border border-[#f8b9b5]/30">
+        <div className="flex items-center justify-center mb-8">
+          <div className="bg-[#f8b9b5]/20 rounded-full p-2 mr-3">
+            <Sparkles size={24} className="text-[#f8b9b5]" />
+          </div>
+          <h2 className="text-3xl font-bold text-center text-gray-800 tracking-tight">
+            Analyseur de Type <span className="text-[#7da9d3]">de Peau</span>
+          </h2>
+        </div>
 
         {!cameraMode && !previewUrl && (
           <div className="space-y-6">
-            <p className="text-center text-gray-600">
-              Upload a clear photo of your skin or take a photo to determine your skin type.
+            <p className="text-center text-gray-600 font-light">
+              Téléchargez une photo claire de votre peau ou prenez une photo pour déterminer votre type de peau.
             </p>
             <div className="flex flex-col md:flex-row gap-4 justify-center">
               <button
                 onClick={() => fileInputRef.current.click()}
-                className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-all flex items-center justify-center gap-2"
+                className="bg-[#f8b9b5] hover:bg-[#f8b9b5]/80 text-white font-medium py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 shadow-md"
               >
-                <Upload size={20} /> Choose Image
+                <Upload size={20} /> Choisir une Image
               </button>
               <button
                 onClick={startCamera}
-                className="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-3 px-6 rounded-lg transition-all flex items-center justify-center gap-2"
+                className="bg-[#7da9d3] hover:bg-[#7da9d3]/80 text-white font-medium py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 shadow-md"
               >
-                <Camera size={20} /> Take Photo
+                <Camera size={20} /> Prendre une Photo
               </button>
               <input
                 type="file"
@@ -157,23 +162,23 @@ const SkinAnalyzer = () => {
 
         {cameraMode && (
           <div className="flex flex-col items-center">
-            <div className="relative w-full max-w-md rounded-xl overflow-hidden shadow-lg">
+            <div className="relative w-full max-w-md rounded-3xl overflow-hidden shadow-lg border-4 border-[#f8b9b5]/30">
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
-                className="w-full aspect-square object-cover rounded-xl"
+                className="w-full aspect-square object-cover rounded-2xl"
               />
               <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-4">
                 <button
                   onClick={captureImage}
-                  className="bg-white bg-opacity-80 hover:bg-opacity-100 text-green-500 p-3 rounded-full shadow-lg transition-all"
+                  className="bg-white bg-opacity-90 hover:bg-opacity-100 text-[#f8b9b5] p-3 rounded-full shadow-lg transition-all border border-[#f8b9b5]/30"
                 >
                   <Check size={24} />
                 </button>
                 <button
                   onClick={stopCamera}
-                  className="bg-white bg-opacity-80 hover:bg-opacity-100 text-red-500 p-3 rounded-full shadow-lg transition-all"
+                  className="bg-white bg-opacity-90 hover:bg-opacity-100 text-[#7da9d3] p-3 rounded-full shadow-lg transition-all border border-[#7da9d3]/30"
                 >
                   <X size={24} />
                 </button>
@@ -186,10 +191,10 @@ const SkinAnalyzer = () => {
         {previewUrl && (
           <div className="flex flex-col items-center gap-6">
             <div className="relative w-full max-w-md">
-              <div className="aspect-square relative rounded-xl overflow-hidden shadow-lg">
+              <div className="aspect-square relative rounded-3xl overflow-hidden shadow-lg border-4 border-[#f8b9b5]/30">
                 <Image
                   src={previewUrl}
-                  alt="Preview"
+                  alt="Aperçu"
                   fill
                   className="object-cover"
                   sizes="(max-width: 768px) 100vw, 500px"
@@ -200,24 +205,24 @@ const SkinAnalyzer = () => {
             <div className="flex gap-4 flex-wrap justify-center">
               <button
                 onClick={resetAnalysis}
-                className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-5 rounded-lg transition-all flex items-center gap-2"
+                className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 px-5 rounded-full transition-all flex items-center gap-2 border border-gray-200"
               >
-                <RefreshCw size={18} /> Change Photo
+                <RefreshCw size={18} /> Changer la Photo
               </button>
               <button
                 onClick={analyzeImage}
                 disabled={isLoading}
-                className={`bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-5 rounded-lg transition-all flex items-center gap-2 ${
+                className={`bg-gradient-to-r from-[#f8b9b5] to-[#7da9d3] text-white font-medium py-2 px-5 rounded-full transition-all flex items-center gap-2 shadow-md ${
                   isLoading ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
               >
                 {isLoading ? (
                   <>
                     <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                    Analyzing...
+                    Analyse en cours...
                   </>
                 ) : (
-                  'Analyze Skin Type'
+                  'Analyser le Type de Peau'
                 )}
               </button>
             </div>
@@ -225,44 +230,50 @@ const SkinAnalyzer = () => {
         )}
 
         {error && (
-          <div className="mt-6 bg-red-50 text-red-700 p-4 rounded-lg flex items-center gap-3">
+          <div className="mt-6 bg-red-50 text-red-700 p-4 rounded-xl flex items-center gap-3 border border-red-100">
             <AlertCircle size={20} />
             <p>{error}</p>
           </div>
         )}
 
         {prediction && (
-          <div className="mt-8 bg-gray-50 rounded-xl p-6 shadow-inner">
-            <h3 className="text-2xl font-bold text-center mb-6">Analysis Results</h3>
-            <div className="bg-white rounded-xl p-6 shadow-sm">
+          <div className="mt-8 bg-gradient-to-r from-[#f8b9b5]/10 to-[#7da9d3]/10 rounded-3xl p-6 shadow-inner">
+            <h3 className="text-2xl font-bold text-center mb-6 text-[#7da9d3]">✨ Résultats d'Analyse ✨</h3>
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f8b9b5]/30">
               <div className="text-center mb-8">
                 <p className="text-xl mb-2">
-                  Your skin type is:{' '}
-                  <span className="font-bold text-emerald-600 uppercase">
-                    {prediction.prediction}
+                  Votre type de peau est :{' '}
+                  <span className="font-bold text-[#7da9d3] uppercase">
+                    {prediction.prediction === 'dry' ? 'SÈCHE' : 
+                     prediction.prediction === 'normal' ? 'NORMALE' : 
+                     prediction.prediction === 'oily' ? 'GRASSE' : prediction.prediction}
                   </span>
                 </p>
                 <p className="text-gray-600">
-                  Confidence: {prediction.confidence}%
+                  Niveau de confiance : {prediction.confidence}%
                 </p>
               </div>
 
-              <h4 className="font-semibold text-center mb-4 text-gray-700">
-                Probability Distribution
+              <h4 className="font-medium text-center mb-4 text-gray-700">
+                Distribution de Probabilité
               </h4>
               <div className="space-y-4">
                 {Object.entries(prediction.all_probabilities).map(([type, probability]) => (
                   <div key={type}>
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-medium capitalize">{type}</span>
+                      <span className="text-sm font-medium capitalize">
+                        {type === 'dry' ? 'Sèche' : 
+                         type === 'normal' ? 'Normale' : 
+                         type === 'oily' ? 'Grasse' : type}
+                      </span>
                       <span className="text-sm font-semibold">{probability}%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                    <div className="w-full bg-gray-100 rounded-full h-2.5">
                       <div
                         className={`h-2.5 rounded-full ${
                           type === prediction.prediction
-                            ? 'bg-emerald-500'
-                            : 'bg-blue-500'
+                            ? 'bg-[#f8b9b5]'
+                            : 'bg-[#7da9d3]'
                         }`}
                         style={{ width: `${probability}%` }}
                       ></div>
@@ -271,24 +282,24 @@ const SkinAnalyzer = () => {
                 ))}
               </div>
 
-              <div className="mt-8 p-4 bg-blue-50 rounded-lg text-sm text-blue-800">
-                <p className="font-medium mb-2">What does this mean?</p>
+              <div className="mt-8 p-4 bg-[#7da9d3]/10 rounded-xl text-sm text-[#7da9d3] border border-[#7da9d3]/20">
+                <p className="font-medium mb-2 flex items-center gap-2">
+                  <Sparkles size={16} className="text-[#f8b9b5]" /> 
+                  Qu'est-ce que cela signifie ?
+                </p>
                 {prediction.prediction === 'dry' && (
                   <p>
-                    Dry skin tends to feel tight and may appear flaky. Focus on hydrating products
-                    and avoid harsh cleansers.
+                    La peau sèche a tendance à être tiraillée et peut paraître squameuse. Concentrez-vous sur des produits hydratants et évitez les nettoyants agressifs.
                   </p>
                 )}
                 {prediction.prediction === 'normal' && (
                   <p>
-                    Normal skin is well-balanced - not too oily or dry. Maintain your skin with
-                    gentle cleansing and regular moisturizing.
+                    La peau normale est bien équilibrée - ni trop grasse ni trop sèche. Entretenez votre peau avec un nettoyage doux et une hydratation régulière.
                   </p>
                 )}
                 {prediction.prediction === 'oily' && (
                   <p>
-                    Oily skin produces excess sebum, giving a shiny appearance. Look for oil-free,
-                    non-comedogenic products and gentle exfoliation.
+                    La peau grasse produit un excès de sébum, donnant un aspect brillant. Recherchez des produits sans huile, non comédogènes et une exfoliation douce.
                   </p>
                 )}
               </div>
