@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { Camera, Upload, X, RefreshCw, Check, AlertCircle, Sparkles } from 'lucide-react';
+import ProductRecommendations from './ProductRecommendations';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
@@ -260,77 +261,84 @@ const SkinAnalyzer = () => {
         )}
 
         {prediction && (
-          <div className="mt-8 space-y-6">
-            {/* Skin Type Results */}
-            <div className="bg-gradient-to-r from-[#f8b9b5]/10 to-[#7da9d3]/10 rounded-3xl p-6 shadow-inner">
-              <h3 className="text-2xl font-bold text-center mb-6 text-[#7da9d3]">
-                ✨ Type de Peau ✨
-              </h3>
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f8b9b5]/30">
-                <div className="text-center mb-8">
-                  <p className="text-xl mb-2">
-                    Type de peau détecté :{' '}
-                    <span className="font-bold text-[#7da9d3]">
-                      {prediction.skin_type.prediction}
-                    </span>
-                  </p>
-                  <p className="text-gray-600">
-                    Niveau de confiance : {prediction.skin_type.confidence}%
-                  </p>
-                </div>
+          <>
+            <div className="mt-8 space-y-6">
+              {/* Skin Type Results */}
+              <div className="bg-gradient-to-r from-[#f8b9b5]/10 to-[#7da9d3]/10 rounded-3xl p-6 shadow-inner">
+                <h3 className="text-2xl font-bold text-center mb-6 text-[#7da9d3]">
+                  ✨ Type de Peau ✨
+                </h3>
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f8b9b5]/30">
+                  <div className="text-center mb-8">
+                    <p className="text-xl mb-2">
+                      Type de peau détecté :{' '}
+                      <span className="font-bold text-[#7da9d3]">
+                        {prediction.skin_type.prediction}
+                      </span>
+                    </p>
+                    <p className="text-gray-600">
+                      Niveau de confiance : {prediction.skin_type.confidence}%
+                    </p>
+                  </div>
 
-                <div className="space-y-4">
-                  {renderProbabilityBars(
-                    prediction.skin_type.probabilities,
-                    prediction.skin_type.prediction
-                  )}
-                </div>
+                  <div className="space-y-4">
+                    {renderProbabilityBars(
+                      prediction.skin_type.probabilities,
+                      prediction.skin_type.prediction
+                    )}
+                  </div>
 
-                <div className="mt-6 p-4 bg-[#7da9d3]/10 rounded-xl text-sm">
-                  <p className="font-medium mb-2 flex items-center gap-2">
-                    <Sparkles size={16} className="text-[#f8b9b5]" />
-                    Recommandation
-                  </p>
-                  <p>{prediction.recommendations.skin_type}</p>
+                  <div className="mt-6 p-4 bg-[#7da9d3]/10 rounded-xl text-sm">
+                    <p className="font-medium mb-2 flex items-center gap-2">
+                      <Sparkles size={16} className="text-[#f8b9b5]" />
+                      Recommandation
+                    </p>
+                    <p>{prediction.recommendations.skin_type}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Skin Condition Results */}
+              <div className="bg-gradient-to-r from-[#7da9d3]/10 to-[#f8b9b5]/10 rounded-3xl p-6 shadow-inner">
+                <h3 className="text-2xl font-bold text-center mb-6 text-[#f8b9b5]">
+                  🔍 Condition de la Peau 🔍
+                </h3>
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#7da9d3]/30">
+                  <div className="text-center mb-8">
+                    <p className="text-xl mb-2">
+                      Condition détectée :{' '}
+                      <span className="font-bold text-[#f8b9b5]">
+                        {prediction.skin_disease.prediction}
+                      </span>
+                    </p>
+                    <p className="text-gray-600">
+                      Niveau de confiance : {prediction.skin_disease.confidence}%
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    {renderProbabilityBars(
+                      prediction.skin_disease.probabilities,
+                      prediction.skin_disease.prediction
+                    )}
+                  </div>
+
+                  <div className="mt-6 p-4 bg-[#f8b9b5]/10 rounded-xl text-sm">
+                    <p className="font-medium mb-2 flex items-center gap-2">
+                      <Sparkles size={16} className="text-[#7da9d3]" />
+                      Recommandation
+                    </p>
+                    <p>{prediction.recommendations.skin_disease}</p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Skin Condition Results */}
-            <div className="bg-gradient-to-r from-[#7da9d3]/10 to-[#f8b9b5]/10 rounded-3xl p-6 shadow-inner">
-              <h3 className="text-2xl font-bold text-center mb-6 text-[#f8b9b5]">
-                🔍 Condition de la Peau 🔍
-              </h3>
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#7da9d3]/30">
-                <div className="text-center mb-8">
-                  <p className="text-xl mb-2">
-                    Condition détectée :{' '}
-                    <span className="font-bold text-[#f8b9b5]">
-                      {prediction.skin_disease.prediction}
-                    </span>
-                  </p>
-                  <p className="text-gray-600">
-                    Niveau de confiance : {prediction.skin_disease.confidence}%
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  {renderProbabilityBars(
-                    prediction.skin_disease.probabilities,
-                    prediction.skin_disease.prediction
-                  )}
-                </div>
-
-                <div className="mt-6 p-4 bg-[#f8b9b5]/10 rounded-xl text-sm">
-                  <p className="font-medium mb-2 flex items-center gap-2">
-                    <Sparkles size={16} className="text-[#7da9d3]" />
-                    Recommandation
-                  </p>
-                  <p>{prediction.recommendations.skin_disease}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+            <ProductRecommendations 
+              skinType={prediction.skin_type.prediction}
+              skinCondition={prediction.skin_disease.prediction}
+            />
+          </>
         )}
       </div>
     </div>
