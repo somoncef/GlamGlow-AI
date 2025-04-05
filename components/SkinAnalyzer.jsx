@@ -119,6 +119,29 @@ const SkinAnalyzer = () => {
     setError(null);
   };
 
+  const renderProbabilityBars = (probabilities, activePrediction) => {
+    return Object.entries(probabilities).map(([type, probability]) => (
+      <div key={type}>
+        <div className="flex justify-between items-center mb-1">
+          <span className="text-sm font-medium">
+            {type}
+          </span>
+          <span className="text-sm font-semibold">{probability.toFixed(1)}%</span>
+        </div>
+        <div className="w-full bg-gray-100 rounded-full h-2.5">
+          <div
+            className={`h-2.5 rounded-full ${
+              type === activePrediction
+                ? 'bg-[#f8b9b5]'
+                : 'bg-[#7da9d3]'
+            }`}
+            style={{ width: `${probability}%` }}
+          ></div>
+        </div>
+      </div>
+    ));
+  };
+
   return (
     <div className="max-w-4xl mx-auto p-6">
       <div className="bg-white rounded-3xl shadow-lg p-6 md:p-8 border border-[#f8b9b5]/30">
@@ -237,71 +260,74 @@ const SkinAnalyzer = () => {
         )}
 
         {prediction && (
-          <div className="mt-8 bg-gradient-to-r from-[#f8b9b5]/10 to-[#7da9d3]/10 rounded-3xl p-6 shadow-inner">
-            <h3 className="text-2xl font-bold text-center mb-6 text-[#7da9d3]">✨ Résultats d'Analyse ✨</h3>
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f8b9b5]/30">
-              <div className="text-center mb-8">
-                <p className="text-xl mb-2">
-                  Votre type de peau est :{' '}
-                  <span className="font-bold text-[#7da9d3] uppercase">
-                    {prediction.prediction === 'dry' ? 'SÈCHE' : 
-                     prediction.prediction === 'normal' ? 'NORMALE' : 
-                     prediction.prediction === 'oily' ? 'GRASSE' : prediction.prediction}
-                  </span>
-                </p>
-                <p className="text-gray-600">
-                  Niveau de confiance : {prediction.confidence}%
-                </p>
-              </div>
+          <div className="mt-8 space-y-6">
+            {/* Skin Type Results */}
+            <div className="bg-gradient-to-r from-[#f8b9b5]/10 to-[#7da9d3]/10 rounded-3xl p-6 shadow-inner">
+              <h3 className="text-2xl font-bold text-center mb-6 text-[#7da9d3]">
+                ✨ Type de Peau ✨
+              </h3>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f8b9b5]/30">
+                <div className="text-center mb-8">
+                  <p className="text-xl mb-2">
+                    Type de peau détecté :{' '}
+                    <span className="font-bold text-[#7da9d3]">
+                      {prediction.skin_type.prediction}
+                    </span>
+                  </p>
+                  <p className="text-gray-600">
+                    Niveau de confiance : {prediction.skin_type.confidence}%
+                  </p>
+                </div>
 
-              <h4 className="font-medium text-center mb-4 text-gray-700">
-                Distribution de Probabilité
-              </h4>
-              <div className="space-y-4">
-                {Object.entries(prediction.all_probabilities).map(([type, probability]) => (
-                  <div key={type}>
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-medium capitalize">
-                        {type === 'dry' ? 'Sèche' : 
-                         type === 'normal' ? 'Normale' : 
-                         type === 'oily' ? 'Grasse' : type}
-                      </span>
-                      <span className="text-sm font-semibold">{probability}%</span>
-                    </div>
-                    <div className="w-full bg-gray-100 rounded-full h-2.5">
-                      <div
-                        className={`h-2.5 rounded-full ${
-                          type === prediction.prediction
-                            ? 'bg-[#f8b9b5]'
-                            : 'bg-[#7da9d3]'
-                        }`}
-                        style={{ width: `${probability}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                <div className="space-y-4">
+                  {renderProbabilityBars(
+                    prediction.skin_type.probabilities,
+                    prediction.skin_type.prediction
+                  )}
+                </div>
 
-              <div className="mt-8 p-4 bg-[#7da9d3]/10 rounded-xl text-sm text-[#7da9d3] border border-[#7da9d3]/20">
-                <p className="font-medium mb-2 flex items-center gap-2">
-                  <Sparkles size={16} className="text-[#f8b9b5]" /> 
-                  Qu'est-ce que cela signifie ?
-                </p>
-                {prediction.prediction === 'dry' && (
-                  <p>
-                    La peau sèche a tendance à être tiraillée et peut paraître squameuse. Concentrez-vous sur des produits hydratants et évitez les nettoyants agressifs.
+                <div className="mt-6 p-4 bg-[#7da9d3]/10 rounded-xl text-sm">
+                  <p className="font-medium mb-2 flex items-center gap-2">
+                    <Sparkles size={16} className="text-[#f8b9b5]" />
+                    Recommandation
                   </p>
-                )}
-                {prediction.prediction === 'normal' && (
-                  <p>
-                    La peau normale est bien équilibrée - ni trop grasse ni trop sèche. Entretenez votre peau avec un nettoyage doux et une hydratation régulière.
+                  <p>{prediction.recommendations.skin_type}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Skin Condition Results */}
+            <div className="bg-gradient-to-r from-[#7da9d3]/10 to-[#f8b9b5]/10 rounded-3xl p-6 shadow-inner">
+              <h3 className="text-2xl font-bold text-center mb-6 text-[#f8b9b5]">
+                🔍 Condition de la Peau 🔍
+              </h3>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#7da9d3]/30">
+                <div className="text-center mb-8">
+                  <p className="text-xl mb-2">
+                    Condition détectée :{' '}
+                    <span className="font-bold text-[#f8b9b5]">
+                      {prediction.skin_disease.prediction}
+                    </span>
                   </p>
-                )}
-                {prediction.prediction === 'oily' && (
-                  <p>
-                    La peau grasse produit un excès de sébum, donnant un aspect brillant. Recherchez des produits sans huile, non comédogènes et une exfoliation douce.
+                  <p className="text-gray-600">
+                    Niveau de confiance : {prediction.skin_disease.confidence}%
                   </p>
-                )}
+                </div>
+
+                <div className="space-y-4">
+                  {renderProbabilityBars(
+                    prediction.skin_disease.probabilities,
+                    prediction.skin_disease.prediction
+                  )}
+                </div>
+
+                <div className="mt-6 p-4 bg-[#f8b9b5]/10 rounded-xl text-sm">
+                  <p className="font-medium mb-2 flex items-center gap-2">
+                    <Sparkles size={16} className="text-[#7da9d3]" />
+                    Recommandation
+                  </p>
+                  <p>{prediction.recommendations.skin_disease}</p>
+                </div>
               </div>
             </div>
           </div>
