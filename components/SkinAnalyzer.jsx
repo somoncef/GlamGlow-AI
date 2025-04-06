@@ -5,7 +5,7 @@ import Image from "next/image"
 import { Camera, Upload, X, RefreshCw, Check, AlertCircle, Sparkles } from "lucide-react"
 import ProductRecommendations from "./ProductRecommendations"
 
-const API_URL =process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+const API_URL ="http://localhost:5000"
 
 const SkinAnalyzer = () => {
   const [selectedImage, setSelectedImage] = useState(null)
@@ -51,15 +51,19 @@ const SkinAnalyzer = () => {
         body: formData,
       })
 
+      const data = await response.json()
+      
       if (!response.ok) {
+        if (response.status === 400 && data.error) {
+          throw new Error(data.error)
+        }
         throw new Error("Server responded with an error")
       }
 
-      const data = await response.json()
       setPrediction(data)
     } catch (err) {
       console.error("Error analyzing image:", err)
-      setError("Erreur lors de l'analyse de l'image. Veuillez réessayer.")
+      setError(err.message || "Erreur lors de l'analyse de l'image. Veuillez réessayer.")
     } finally {
       setIsLoading(false)
     }
