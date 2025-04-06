@@ -5,7 +5,7 @@ import Image from "next/image"
 import { Camera, Upload, X, RefreshCw, Check, AlertCircle, Sparkles } from "lucide-react"
 import ProductRecommendations from "./ProductRecommendations"
 
-const API_URL ="http://localhost:5000"
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 const SkinAnalyzer = () => {
   const [selectedImage, setSelectedImage] = useState(null)
