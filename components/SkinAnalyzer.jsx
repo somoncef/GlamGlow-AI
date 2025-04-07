@@ -147,7 +147,7 @@ const SkinAnalyzer = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
+    <div className="max-w-4xl max-md:w-full mx-auto p-6">
       <div className="bg-white rounded-3xl shadow-lg p-6 md:p-8 border border-[#f8b9b5]/30">
         <div className="flex items-center justify-center mb-8">
           <div className="bg-[#f8b9b5]/20 rounded-full p-2 mr-3">
