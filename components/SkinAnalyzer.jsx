@@ -4,8 +4,9 @@ import { useState, useRef, useCallback } from "react"
 import Image from "next/image"
 import { Camera, Upload, X, RefreshCw, Check, AlertCircle, Sparkles } from "lucide-react"
 import ProductRecommendations from "./ProductRecommendations"
+import { getBrandColors } from "@/lib/brandConfig"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+const API_URL = "http://localhost:5000"
 
 const SkinAnalyzer = () => {
   const [selectedImage, setSelectedImage] = useState(null)
@@ -17,6 +18,8 @@ const SkinAnalyzer = () => {
   const [showDetailedAnalysis, setShowDetailedAnalysis] = useState(false)
   const [showRoutine, setShowRoutine] = useState(false)
   const [showInterpretation, setShowInterpretation] = useState(false)
+  const [showAllProbabilities, setShowAllProbabilities] = useState(false)
+  const brandColors = getBrandColors()
 
   const fileInputRef = useRef(null)
   const videoRef = useRef(null)
@@ -31,10 +34,9 @@ const SkinAnalyzer = () => {
       setPrediction(null)
       setError(null)
     }
-  }
-
+  }  
   const analyzeImage = async () => {
-    if (!selectedImage) {
+    if (!selectedImage && !previewUrl) {
       setError("Veuillez d'abord sélectionner une image")
       return
     }
@@ -52,7 +54,7 @@ const SkinAnalyzer = () => {
       })
 
       const data = await response.json()
-      
+
       if (!response.ok) {
         if (response.status === 400 && data.error) {
           throw new Error(data.error)
@@ -60,7 +62,27 @@ const SkinAnalyzer = () => {
         throw new Error("Server responded with an error")
       }
 
-      setPrediction(data)
+      // Transform the new API response format to match the component's expected structure
+      const transformedData = {
+        skin_disease: {
+          prediction: data.prediction.label,
+          confidence: data.prediction.confidence,
+          probabilities: data.prediction.all_probabilities,
+        },
+        skin_type: {
+          prediction: "Non détecté", // The new API doesn't provide skin type
+          confidence: 0,
+          probabilities: {},
+        },
+        ai_analysis: data.ai_analysis,
+        recommendations: {
+          skin_disease: "Voir les conseils personnalisés ci-dessous",
+          skin_type: "Voir les conseils personnalisés ci-dessous",
+        },
+      }
+
+      setPrediction(transformedData)
+      setShowAllProbabilities(false)
     } catch (err) {
       console.error("Error analyzing image:", err)
       setError(err.message || "Erreur lors de l'analyse de l'image. Veuillez réessayer.")
@@ -128,36 +150,66 @@ const SkinAnalyzer = () => {
     setSelectedImage(null)
     setError(null)
   }
-
   const renderProbabilityBars = (probabilities, activePrediction) => {
-    return Object.entries(probabilities).map(([type, probability]) => (
-      <div key={type}>
-        <div className="flex justify-between items-center mb-1">
-          <span className="text-sm font-medium">{type}</span>
-          <span className="text-sm font-semibold">{probability.toFixed(1)}%</span>
-        </div>
-        <div className="w-full bg-gray-100 rounded-full h-2.5">
-          <div
-            className={`h-2.5 rounded-full ${type === activePrediction ? "bg-[#f8b9b5]" : "bg-[#7da9d3]"}`}
-            style={{ width: `${probability}%` }}
-          ></div>
-        </div>
-      </div>
-    ))
+    // Sort probabilities by value (highest first)
+    const sortedProbabilities = Object.entries(probabilities).sort((a, b) => b[1] - a[1])
+
+    // Determine which entries to show
+    const entriesToShow = showAllProbabilities ? sortedProbabilities : sortedProbabilities.slice(0, 3)
+
+    // Check if there are more entries to show
+    const hasMoreEntries = sortedProbabilities.length > 3
+
+    return (
+      <>
+        {entriesToShow.map(([type, probability]) => (
+          <div key={type}>
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-sm font-medium">{type}</span>
+              <span className="text-sm font-semibold">{probability}%</span>
+            </div>
+            <div className="w-full bg-gray-100 rounded-full h-2.5">
+              <div
+                className={`h-2.5 rounded-full ${type === activePrediction ? "bg-primary" : "bg-secondary"}`}
+                style={{
+                  width: `${probability}%`,
+                  backgroundColor: type === activePrediction ? brandColors.primary : brandColors.secondary,
+                }}
+              ></div>
+            </div>
+          </div>
+        ))}
+
+        {hasMoreEntries && (
+          <button
+            onClick={() => setShowAllProbabilities(!showAllProbabilities)}
+            className="mt-4 text-sm font-medium text-center w-full py-2 px-4 rounded-lg transition-all"
+            style={{
+              color: brandColors.primary,
+              backgroundColor: `${brandColors.primary}10`,
+            }}
+          >
+            {showAllProbabilities ? "Afficher moins" : "Afficher plus de détails"}
+          </button>
+        )}
+      </>
+    )
   }
 
   return (
     <div className="max-w-4xl max-md:w-full mx-auto p-6">
-      <div className="bg-white rounded-3xl shadow-lg p-6 md:p-8 border border-[#f8b9b5]/30">
+      <div
+        className="bg-white rounded-3xl shadow-lg p-6 md:p-8 border border-primary/30"
+        style={{ borderColor: `${brandColors.primary}30` }}
+      >
         <div className="flex items-center justify-center mb-8">
-          <div className="bg-[#f8b9b5]/20 rounded-full p-2 mr-3">
-            <Sparkles size={24} className="text-[#f8b9b5]" />
+          <div className="rounded-full p-2 mr-3" style={{ backgroundColor: `${brandColors.primary}20` }}>
+            <Sparkles size={24} style={{ color: brandColors.primary }} />
           </div>
           <h2 className="text-3xl font-bold text-center text-gray-800 tracking-tight">
-            Analyseur de Type <span className="text-[#7da9d3]">de Peau</span>
+            Analyseur de Type <span style={{ color: brandColors.secondary }}>de Peau</span>
           </h2>
         </div>
-
         {!cameraMode && !previewUrl && (
           <div className="space-y-6">
             <p className="text-center text-gray-600 font-light">
@@ -166,35 +218,47 @@ const SkinAnalyzer = () => {
             <div className="flex flex-col md:flex-row gap-4 justify-center">
               <button
                 onClick={() => fileInputRef.current.click()}
-                className="bg-[#f8b9b5] hover:bg-[#f8b9b5]/80 text-white font-medium py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 shadow-md"
+                className="text-white font-medium py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 shadow-md"
+                style={{ backgroundColor: brandColors.primary }}
               >
                 <Upload size={20} /> Choisir une Image
               </button>
               <button
                 onClick={startCamera}
-                className="bg-[#7da9d3] hover:bg-[#7da9d3]/80 text-white font-medium py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 shadow-md"
+                className="text-white font-medium py-3 px-6 rounded-full transition-all flex items-center justify-center gap-2 shadow-md"
+                style={{ backgroundColor: brandColors.secondary }}
               >
                 <Camera size={20} /> Prendre une Photo
               </button>
-              <input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleImageChange}
+                accept="image/jpeg,image/png,image/jpg,image/webp,image/heic"
+                className="hidden"
+              />
             </div>
           </div>
         )}
-
         {cameraMode && (
           <div className="flex flex-col items-center">
-            <div className="relative w-full max-w-md rounded-3xl overflow-hidden shadow-lg border-4 border-[#f8b9b5]/30">
+            <div
+              className="relative w-full max-w-md rounded-3xl overflow-hidden shadow-lg border-4"
+              style={{ borderColor: `${brandColors.primary}30` }}
+            >
               <video ref={videoRef} autoPlay playsInline className="w-full aspect-square object-cover rounded-2xl" />
               <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-4">
                 <button
                   onClick={captureImage}
-                  className="bg-white bg-opacity-90 hover:bg-opacity-100 text-[#f8b9b5] p-3 rounded-full shadow-lg transition-all border border-[#f8b9b5]/30"
+                  className="bg-white bg-opacity-90 hover:bg-opacity-100 text-primary p-3 rounded-full shadow-lg transition-all border"
+                  style={{ borderColor: `${brandColors.primary}30`, color: brandColors.primary }}
                 >
                   <Check size={24} />
                 </button>
                 <button
                   onClick={stopCamera}
-                  className="bg-white bg-opacity-90 hover:bg-opacity-100 text-[#7da9d3] p-3 rounded-full shadow-lg transition-all border border-[#7da9d3]/30"
+                  className="bg-white bg-opacity-90 hover:bg-opacity-100 text-secondary p-3 rounded-full shadow-lg transition-all border"
+                  style={{ borderColor: `${brandColors.secondary}30`, color: brandColors.secondary }}
                 >
                   <X size={24} />
                 </button>
@@ -203,11 +267,13 @@ const SkinAnalyzer = () => {
             <canvas ref={canvasRef} className="hidden" />
           </div>
         )}
-
         {previewUrl && (
           <div className="flex flex-col items-center gap-6">
             <div className="relative w-full max-w-md">
-              <div className="aspect-square relative rounded-3xl overflow-hidden shadow-lg border-4 border-[#f8b9b5]/30">
+              <div
+                className="aspect-square relative rounded-3xl overflow-hidden shadow-lg border-4"
+                style={{ borderColor: `${brandColors.primary}30` }}
+              >
                 <Image
                   src={previewUrl || "/placeholder.svg"}
                   alt="Aperçu"
@@ -228,9 +294,12 @@ const SkinAnalyzer = () => {
               <button
                 onClick={analyzeImage}
                 disabled={isLoading}
-                className={`bg-gradient-to-r from-[#f8b9b5] to-[#7da9d3] text-white font-medium py-2 px-5 rounded-full transition-all flex items-center gap-2 shadow-md ${
+                className={`text-white font-medium py-2 px-5 rounded-full transition-all flex items-center gap-2 shadow-md ${
                   isLoading ? "opacity-50 cursor-not-allowed" : ""
                 }`}
+                style={{
+                  background: `linear-gradient(to right, ${brandColors.primary}, ${brandColors.secondary})`,
+                }}
               >
                 {isLoading ? (
                   <>
@@ -244,51 +313,35 @@ const SkinAnalyzer = () => {
             </div>
           </div>
         )}
-
         {error && (
           <div className="mt-6 bg-red-50 text-red-700 p-4 rounded-xl flex items-center gap-3 border border-red-100">
             <AlertCircle size={20} />
             <p>{error}</p>
           </div>
-        )}
-
+        )}{" "}
         {prediction && (
           <>
             <div className="mt-8 space-y-6">
-              {/* Skin Type Results */}
-              <div className="bg-gradient-to-r from-[#f8b9b5]/10 to-[#7da9d3]/10 rounded-3xl p-6 shadow-inner">
-                <h3 className="text-2xl font-bold text-center mb-6 text-[#7da9d3]">✨ Type de Peau ✨</h3>
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f8b9b5]/30">
-                  <div className="text-center mb-8">
-                    <p className="text-xl mb-2">
-                      Type de peau détecté :{" "}
-                      <span className="font-bold text-[#7da9d3]">{prediction.skin_type.prediction}</span>
-                    </p>
-                    <p className="text-gray-600">Niveau de confiance : {prediction.skin_type.confidence}%</p>
-                  </div>
-
-                  <div className="space-y-4">
-                    {renderProbabilityBars(prediction.skin_type.probabilities, prediction.skin_type.prediction)}
-                  </div>
-
-                  <div className="mt-6 p-4 bg-[#7da9d3]/10 rounded-xl text-sm">
-                    <p className="font-medium mb-2 flex items-center gap-2">
-                      <Sparkles size={16} className="text-[#f8b9b5]" />
-                      Recommandation
-                    </p>
-                    <p>{prediction.recommendations.skin_type}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Skin Condition Results */}
-              <div className="bg-gradient-to-r from-[#7da9d3]/10 to-[#f8b9b5]/10 rounded-3xl p-6 shadow-inner">
-                <h3 className="text-2xl font-bold text-center mb-6 text-[#f8b9b5]">🔍 Condition de la Peau 🔍</h3>
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#7da9d3]/30">
+              {/* Skin Condition Results (Main Result) */}
+              <div
+                className="rounded-3xl p-6 shadow-inner"
+                style={{
+                  background: `linear-gradient(to right, ${brandColors.secondary}10, ${brandColors.primary}10)`,
+                }}
+              >
+                <h3 className="text-2xl font-bold text-center mb-6" style={{ color: brandColors.primary }}>
+                  🔍 Analyse de la Peau 🔍
+                </h3>
+                <div
+                  className="bg-white rounded-2xl p-6 shadow-sm border"
+                  style={{ borderColor: `${brandColors.secondary}30` }}
+                >
                   <div className="text-center mb-8">
                     <p className="text-xl mb-2">
                       Condition détectée :{" "}
-                      <span className="font-bold text-[#f8b9b5]">{prediction.skin_disease.prediction}</span>
+                      <span className="font-bold" style={{ color: brandColors.primary }}>
+                        {prediction.skin_disease.prediction}
+                      </span>
                     </p>
                     <p className="text-gray-600">Niveau de confiance : {prediction.skin_disease.confidence}%</p>
                   </div>
@@ -297,111 +350,168 @@ const SkinAnalyzer = () => {
                     {renderProbabilityBars(prediction.skin_disease.probabilities, prediction.skin_disease.prediction)}
                   </div>
 
-                  <div className="mt-6 p-4 bg-[#f8b9b5]/10 rounded-xl text-sm">
+                  <div className="mt-6 p-4 rounded-xl text-sm" style={{ backgroundColor: `${brandColors.primary}10` }}>
                     <p className="font-medium mb-2 flex items-center gap-2">
-                      <Sparkles size={16} className="text-[#7da9d3]" />
+                      <Sparkles size={16} style={{ color: brandColors.secondary }} />
                       Recommandation
                     </p>
                     <p>{prediction.recommendations.skin_disease}</p>
                   </div>
                 </div>
-              </div>
-
+              </div>{" "}
               {/* Detailed Analysis Section */}
-              <div className="bg-gradient-to-r from-[#f8b9b5]/10 to-[#7da9d3]/10 rounded-3xl p-6 shadow-inner">
+              <div
+                className="rounded-3xl p-6 shadow-inner"
+                style={{
+                  background: `linear-gradient(to right, ${brandColors.primary}10, ${brandColors.secondary}10)`,
+                }}
+              >
                 <h3 className="text-2xl font-bold text-center mb-6 text-gray-800 flex items-center justify-center gap-2">
-                  <span className="bg-[#f8b9b5]/20 rounded-full p-1.5">
-                    <Sparkles size={20} className="text-[#7da9d3]" />
+                  <span className="rounded-full p-1.5" style={{ backgroundColor: `${brandColors.primary}20` }}>
+                    <Sparkles size={20} style={{ color: brandColors.secondary }} />
                   </span>
                   📋 Analyse Détaillée
                 </h3>
 
                 {/* Interpretation */}
-                <div className="bg-white rounded-2xl p-5 mb-4 shadow-sm border border-[#f8b9b5]/30 transition-all duration-300 hover:shadow-md">
+                <div
+                  className="bg-white rounded-2xl mb-4 shadow-sm border transition-all duration-300 hover:shadow-md overflow-hidden"
+                  style={{ borderColor: `${brandColors.primary}30` }}
+                >
                   <button
                     onClick={() => setShowInterpretation(!showInterpretation)}
-                    className="w-full flex justify-between items-center py-1"
+                    className="w-full flex justify-between items-center p-5"
+                    style={{
+                      background: showInterpretation
+                        ? `linear-gradient(to right, ${brandColors.secondary}15, ${brandColors.primary}15)`
+                        : "white",
+                    }}
                   >
-                    <span className="font-bold text-[#7da9d3] flex items-center gap-2">
-                      <div className="bg-[#7da9d3]/10 rounded-full p-1.5">
-                        <AlertCircle size={16} className="text-[#7da9d3]" />
+                    <span className="font-bold flex items-center gap-2" style={{ color: brandColors.secondary }}>
+                      <div className="rounded-full p-1.5" style={{ backgroundColor: `${brandColors.secondary}15` }}>
+                        <AlertCircle size={18} style={{ color: brandColors.secondary }} />
                       </div>
                       Interprétation des Résultats
                     </span>
-                    <span
-                      className={`text-[#7da9d3] transition-transform duration-300 ${showInterpretation ? "rotate-180" : ""}`}
+                    <div
+                      className="w-6 h-6 rounded-full flex items-center justify-center transition-transform duration-300"
+                      style={{
+                        backgroundColor: `${brandColors.secondary}15`,
+                        transform: showInterpretation ? "rotate(180deg)" : "rotate(0deg)",
+                      }}
                     >
-                      ▼
-                    </span>
+                      <span style={{ color: brandColors.secondary }}>▼</span>
+                    </div>
                   </button>
                   <div
-                    className={`mt-4 text-gray-600 overflow-hidden transition-all duration-300 ${
-                      showInterpretation ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
-                    }`}
+                    className="overflow-hidden transition-all duration-300"
+                    style={{
+                      maxHeight: showInterpretation ? "500px" : "0",
+                      opacity: showInterpretation ? "1" : "0",
+                    }}
                   >
-                    <div className="p-4 bg-[#7da9d3]/5 rounded-xl">{prediction.ai_analysis.interpretation}</div>
+                    <div className="p-5 text-gray-600">
+                      <div className="p-4 rounded-xl" style={{ backgroundColor: `${brandColors.secondary}5` }}>
+                        {prediction.ai_analysis.interpretation}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 {/* Conseils */}
-                <div className="bg-white rounded-2xl p-5 mb-4 shadow-sm border border-[#7da9d3]/30 transition-all duration-300 hover:shadow-md">
+                <div
+                  className="bg-white rounded-2xl mb-4 shadow-sm border transition-all duration-300 hover:shadow-md overflow-hidden"
+                  style={{ borderColor: `${brandColors.secondary}30` }}
+                >
                   <button
                     onClick={() => setShowDetailedAnalysis(!showDetailedAnalysis)}
-                    className="w-full flex justify-between items-center py-1"
+                    className="w-full flex justify-between items-center p-5"
+                    style={{
+                      background: showDetailedAnalysis
+                        ? `linear-gradient(to right, ${brandColors.primary}15, ${brandColors.secondary}15)`
+                        : "white",
+                    }}
                   >
-                    <span className="font-bold text-[#f8b9b5] flex items-center gap-2">
-                      <div className="bg-[#f8b9b5]/10 rounded-full p-1.5">
-                        <Sparkles size={16} className="text-[#f8b9b5]" />
+                    <span className="font-bold flex items-center gap-2" style={{ color: brandColors.primary }}>
+                      <div className="rounded-full p-1.5" style={{ backgroundColor: `${brandColors.primary}15` }}>
+                        <Sparkles size={18} style={{ color: brandColors.primary }} />
                       </div>
                       Conseils Personnalisés
                     </span>
-                    <span
-                      className={`text-[#f8b9b5] transition-transform duration-300 ${showDetailedAnalysis ? "rotate-180" : ""}`}
+                    <div
+                      className="w-6 h-6 rounded-full flex items-center justify-center transition-transform duration-300"
+                      style={{
+                        backgroundColor: `${brandColors.primary}15`,
+                        transform: showDetailedAnalysis ? "rotate(180deg)" : "rotate(0deg)",
+                      }}
                     >
-                      ▼
-                    </span>
+                      <span style={{ color: brandColors.primary }}>▼</span>
+                    </div>
                   </button>
                   <div
-                    className={`mt-4 text-gray-600 overflow-hidden transition-all duration-300 ${
-                      showDetailedAnalysis ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
-                    }`}
+                    className="overflow-hidden transition-all duration-300"
+                    style={{
+                      maxHeight: showDetailedAnalysis ? "500px" : "0",
+                      opacity: showDetailedAnalysis ? "1" : "0",
+                    }}
                   >
-                    <div className="p-4 bg-[#f8b9b5]/5 rounded-xl">{prediction.ai_analysis.conseils}</div>
+                    <div className="p-5 text-gray-600">
+                      <div className="p-4 rounded-xl" style={{ backgroundColor: `${brandColors.primary}5` }}>
+                        {prediction.ai_analysis.conseils}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 {/* Routine */}
-                <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#f8b9b5]/30 transition-all duration-300 hover:shadow-md">
+                <div
+                  className="bg-white rounded-2xl shadow-sm border transition-all duration-300 hover:shadow-md overflow-hidden"
+                  style={{ borderColor: `${brandColors.primary}30` }}
+                >
                   <button
                     onClick={() => setShowRoutine(!showRoutine)}
-                    className="w-full flex justify-between items-center py-1"
+                    className="w-full flex justify-between items-center p-5"
+                    style={{
+                      background: showRoutine
+                        ? `linear-gradient(to right, ${brandColors.secondary}15, ${brandColors.primary}15)`
+                        : "white",
+                    }}
                   >
-                    <span className="font-bold text-[#7da9d3] flex items-center gap-2">
-                      <div className="bg-[#7da9d3]/10 rounded-full p-1.5">
-                        <Check size={16} className="text-[#7da9d3]" />
+                    <span className="font-bold flex items-center gap-2" style={{ color: brandColors.secondary }}>
+                      <div className="rounded-full p-1.5" style={{ backgroundColor: `${brandColors.secondary}15` }}>
+                        <Check size={18} style={{ color: brandColors.secondary }} />
                       </div>
                       Routine Quotidienne Recommandée
                     </span>
-                    <span
-                      className={`text-[#7da9d3] transition-transform duration-300 ${showRoutine ? "rotate-180" : ""}`}
+                    <div
+                      className="w-6 h-6 rounded-full flex items-center justify-center transition-transform duration-300"
+                      style={{
+                        backgroundColor: `${brandColors.secondary}15`,
+                        transform: showRoutine ? "rotate(180deg)" : "rotate(0deg)",
+                      }}
                     >
-                      ▼
-                    </span>
+                      <span style={{ color: brandColors.secondary }}>▼</span>
+                    </div>
                   </button>
                   <div
-                    className={`mt-4 text-gray-600 overflow-hidden transition-all duration-300 ${
-                      showRoutine ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
-                    }`}
+                    className="overflow-hidden transition-all duration-300"
+                    style={{
+                      maxHeight: showRoutine ? "500px" : "0",
+                      opacity: showRoutine ? "1" : "0",
+                    }}
                   >
-                    <div className="p-4 bg-[#7da9d3]/5 rounded-xl">{prediction.ai_analysis.routine}</div>
+                    <div className="p-5 text-gray-600">
+                      <div className="p-4 rounded-xl" style={{ backgroundColor: `${brandColors.secondary}5` }}>
+                        {prediction.ai_analysis.routine}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-
+            </div>{" "}
             <ProductRecommendations
-              skinType={prediction.skin_type.prediction}
-              skinCondition={prediction.skin_disease.prediction}
+              conditions={prediction.skin_disease.probabilities}
+              mainCondition={prediction.skin_disease.prediction}
             />
           </>
         )}
@@ -411,4 +521,3 @@ const SkinAnalyzer = () => {
 }
 
 export default SkinAnalyzer
-

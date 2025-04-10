@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 
 export async function POST(request) {
-  const { skinType, skinCondition } = await request.json();
-
+  const { conditions } = await request.json();
+  
+  // Build the query using the top conditions as tags
+  const tagQuery = `tag:${conditions[0]} OR tag:${conditions[1]} OR tag:${conditions[2]}`;
   const query = `
     query Products {
-      products(first: 6, query: "tag:${skinType} OR tag:${skinCondition}") {
+      products(first: 6, query:"${conditions[0]}") {
         edges {
           node {
             id

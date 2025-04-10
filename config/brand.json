@@ -1,0 +1,34 @@
+{
+  "name": "GlamFlow",
+  "fullName": "GlamFlow AI",
+  "tagline": "Soins Coréens Personnalisés | Analyse de Peau",
+  "description": "Découvrez votre type de peau et obtenez des recommandations personnalisées de produits de soins coréens et des routines adaptées à vos besoins spécifiques au Maroc.",
+  "domain": "glamflow.ma",
+  "url": "https://app.glamflow.ma",
+  "mainWebsite": "https://glamflow.ma",
+  "social": {
+    "twitter": "@glamfl0w"
+  },
+  "keywords": [
+    "soins coréens",
+    "K-beauty",
+    "analyse de peau",
+    "skincare personnalisé",
+    "routine beauté",
+    "produits coréens Maroc",
+    "diagnostic peau",
+    "GlamFlow",
+    "soins visage",
+    "cosmétiques coréens"
+  ],
+  "colors": {
+    "primary": "#f8b9b5",
+    "secondary": "#7da9d3"
+  },
+  "branding": {
+    "logo": "/glamflowblack.png",
+    "favicon": "/glamflow.ico",
+    "ogImage": "/image.png"
+  },
+  "productType": "produits de soins coréens"
+}

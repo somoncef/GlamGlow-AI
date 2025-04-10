@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { getBrandConfig } from "@/lib/brandConfig";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -11,60 +12,55 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const brand = getBrandConfig();
+
 export const metadata = {
-  title: "GlamFlow AI - Soins Coréens Personnalisés | Analyse de Peau",
-  description:
-    "Découvrez votre type de peau et obtenez des recommandations personnalisées de produits de soins coréens et des routines adaptées à vos besoins spécifiques au Maroc.",
-  metadataBase: new URL("https://app.glamflow.ma"),
-  keywords:
-    "soins coréens, K-beauty, analyse de peau, skincare personnalisé, routine beauté, produits coréens Maroc, diagnostic peau, GlamFlow, soins visage, cosmétiques coréens",
-  applicationName: "GlamFlow AI",
-  creator: "GlamFlow",
-  publisher: "GlamFlow",
+  title: `${brand.fullName} - ${brand.tagline}`,
+  description: brand.description,
+  metadataBase: new URL(brand.url),
+  keywords: brand.keywords.join(", "),
+  applicationName: brand.fullName,
+  creator: brand.name,
+  publisher: brand.name,
   category: "Beauty & Skincare",
 
   openGraph: {
     type: "website",
     locale: "fr_MA",
-    url: "https://app.glamflow.ma",
-    siteName: "GlamFlow AI",
-    title: "Analysez votre peau et trouvez vos produits coréens idéaux | GlamFlow",
-    description:
-      "Diagnostic de peau personnalisé pour des recommandations de produits coréens adaptés à votre type de peau au Maroc",
+    url: brand.url,
+    siteName: brand.fullName,
+    title: `Analysez votre peau et trouvez vos ${brand.productType} idéaux | ${brand.name}`,
+    description: `Diagnostic de peau personnalisé pour des recommandations de ${brand.productType} adaptés à votre type de peau au Maroc`,
     images: [
       {
-        url: "image.png",
+        url: brand.branding.ogImage,
         width: 1200,
         height: 630,
-        alt: "GlamFlow AI - Diagnostic de peau et soins coréens personnalisés",
+        alt: `${brand.fullName} - Diagnostic de peau et ${brand.productType} personnalisés`,
       },
     ],
   },
 
-  // Configuration Twitter Card
   twitter: {
     card: "summary_large_image",
-    title: "GlamFlow AI - Votre diagnostic de peau personnalisé",
-    description:
-      "Découvrez les produits de soins coréens parfaits pour votre type de peau",
-    images: ["/image.png"],
-    creator: "@glamfl0w",
+    title: `${brand.fullName} - Votre diagnostic de peau personnalisé`,
+    description: `Découvrez les ${brand.productType} parfaits pour votre type de peau`,
+    images: [brand.branding.ogImage],
+    creator: brand.social.twitter,
   },
 
-  // Configurations des icônes
   icons: {
     icon: [
-      { url: "/glamflow.ico" },
+      { url: brand.branding.favicon },
     ],
-    apple: [{ url: "/glamflow.ico" }],
-    shortcut: ["/glamflow.ico"],
+    apple: [{ url: brand.branding.favicon }],
+    shortcut: [brand.branding.favicon],
   },
 
-  // Autres métadonnées
   alternates: {
-    canonical: "https://app.glamflow.ma",
+    canonical: brand.url,
     languages: {
-      "fr-MA": "https://app.glamflow.ma",
+      "fr-MA": brand.url,
     },
   },
 
@@ -78,7 +74,11 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased m-4`}
+        style={{
+          "--color-primary": brand.colors.primary,
+          "--color-secondary": brand.colors.secondary,
+        }}
       >
         {children}
       </body>
