@@ -15,112 +15,110 @@ const formatPrice = (price) => {
 };
 
 export default function ProductRecommendations({ conditions, mainCondition }) {
-  const [products, setProducts] = useState([]);
+  const [productsByCondition, setProductsByCondition] = useState({});
   const [loading, setLoading] = useState(false);
+  const [loadingStates, setLoadingStates] = useState({});
   const [error, setError] = useState(null);
   const [selectedProducts, setSelectedProducts] = useState([]);
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useState(null);
   const brandColors = getBrandColors();
   const brand = getBrandConfig();
   const [favorites, setFavorites] = useState({});
-
-  // Sample products to use when API is not available
-  const recommendedProducts = [
-    {
-      id: 1,
-      name: "Nettoyant Pores Purifiés",
-      description: "Nettoyant à l'acide salicylique qui cible les points noirs et désobstrue les pores",
-      price: 24.99,
-      image: "/placeholder.svg?height=200&width=200",
-      issue: "Points noirs",
-    },
-    {
-      id: 2,
-      name: "Hydratant Contrôle Sébum",
-      description: "Hydratant léger, sans huile, qui contrôle la brillance tout au long de la journée",
-      price: 32.5,
-      image: "/placeholder.svg?height=200&width=200",
-      issue: "Peau grasse",
-    },
-    {
-      id: 3,
-      name: "Gommage Exfoliant Doux",
-      description: "Micro-exfoliant qui lisse la texture de la peau sans irritation",
-      price: 28.75,
-      image: "/placeholder.svg?height=200&width=200",
-      issue: "Texture rugueuse",
-    },
-  ];
+  const [topConditions, setTopConditions] = useState([]);
 
   useEffect(() => {
-    // Display products even when conditions is null
     fetchRecommendedProducts();
   }, [conditions, mainCondition]);
 
   const fetchRecommendedProducts = async () => {
     setLoading(true);
     setError(null);
-    
-    // If conditions is null or empty, use the sample data
-    if (!conditions || Object.keys(conditions).length === 0) {
-      // Only set sample products if we're in development mode
-      if (process.env.NODE_ENV === 'development') {
-        setProducts(recommendedProducts);
-      } else {
-        setProducts([]);
-      }
-      setLoading(false);
-      return;
-    }
-    
+
     try {
-      // Get top 3 conditions based on probability
-      const topConditions = Object.entries(conditions)
-        .sort(([, valueA], [, valueB]) => valueB - valueA)
-        .slice(0, 3)
-        .map(([condition]) => condition);
-      
-      const response = await fetch("/api/get-products", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          conditions: topConditions,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.error) {
-        throw new Error(data.error);
-      }
-
-      // Only use received products, don't fall back to sample data
-      if (data.products && data.products.length > 0) {
-        const productsWithCategories = data.products.map((product) => ({
-          ...product,
-          category: ["cleanser", "moisturizer", "serum", "sunscreen"][Math.floor(Math.random() * 4)],
-          rating: (3 + Math.random() * 2).toFixed(1),
-          reviewCount: Math.floor(Math.random() * 500) + 10,
-          benefits: ["Hydratation intense", "Sans parfum", "Testé dermatologiquement", "Ingrédients naturels"].slice(
-            0,
-            Math.floor(Math.random() * 3) + 2,
-          ),
-        }));
-        setProducts(productsWithCategories);
+      let topConditionsList = [];
+      if (conditions && Object.keys(conditions).length > 0) {
+        topConditionsList = Object.entries(conditions)
+          .sort(([, valueA], [, valueB]) => valueB - valueA)
+          .slice(0, 3)
+          .map(([condition]) => condition);
       } else {
-        // Don't use sample data, just set products to empty array
-        setProducts([]);
+        topConditionsList = ["acné hormonale", "points noirs", "cernes sous les yeux"];
       }
+
+      setTopConditions(topConditionsList);
+
+      if (!activeTab && topConditionsList.length > 0) {
+        setActiveTab(topConditionsList[0]);
+      }
+
+      const newLoadingStates = {};
+      topConditionsList.forEach((condition) => {
+        newLoadingStates[condition] = true;
+      });
+      setLoadingStates(newLoadingStates);
+
+      const newProductsByCondition = {};
+
+      await Promise.all(
+        topConditionsList.map(async (condition) => {
+          try {
+            const response = await fetch("/api/get-products", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                condition: condition,
+              }),
+            });
+
+            const data = await response.json();
+
+            if (data.error) {
+              throw new Error(data.error);
+            }
+
+            if (data.products && data.products.length > 0) {
+              const productsWithCategories = data.products.map((product) => ({
+                ...product,
+                category: condition,
+                rating: (3 + Math.random() * 2).toFixed(1),
+                reviewCount: Math.floor(Math.random() * 500) + 10,
+                benefits: ["Hydratation intense", "Sans parfum", "Testé dermatologiquement", "Ingrédients naturels"].slice(
+                  0,
+                  Math.floor(Math.random() * 3) + 2
+                ),
+              }));
+              newProductsByCondition[condition] = productsWithCategories;
+            } else {
+              newProductsByCondition[condition] = [];
+            }
+          } catch (error) {
+            console.error(`Error fetching products for ${condition}:`, error);
+            newProductsByCondition[condition] = [];
+          } finally {
+            setLoadingStates((prev) => ({
+              ...prev,
+              [condition]: false,
+            }));
+          }
+        })
+      );
+
+      setProductsByCondition(newProductsByCondition);
     } catch (error) {
       console.error("Error fetching products:", error);
       setError("Impossible de charger les produits. Veuillez réessayer plus tard.");
-      // Don't fall back to sample data
-      setProducts([]);
     } finally {
       setLoading(false);
     }
+  };
+
+  const toggleFavorite = (productId) => {
+    setFavorites((prev) => ({
+      ...prev,
+      [productId]: !prev[productId],
+    }));
   };
 
   const toggleProductSelection = (product) => {
@@ -173,12 +171,10 @@ export default function ProductRecommendations({ conditions, mainCondition }) {
     }
   };
 
-  const getFilteredProducts = () => {
-    if (activeTab === "all") return products;
-    return products.filter((product) => product.category === activeTab);
-  };
+  const productsForActiveTab = activeTab ? productsByCondition[activeTab] || [] : [];
+  const isLoadingActiveTab = loadingStates[activeTab] || false;
 
-  if (loading && !products.length) {
+  if (loading && !Object.keys(productsByCondition).length) {
     return (
       <section className="mb-8 md:mb-10">
         <Card className="p-4 sm:p-6 bg-white shadow-sm rounded-xl">
@@ -195,7 +191,10 @@ export default function ProductRecommendations({ conditions, mainCondition }) {
     return (
       <section className="mb-8 md:mb-10">
         <Card className="p-4 sm:p-6 bg-white shadow-sm rounded-xl">
-          <div className="text-center p-8 font-light rounded-xl border max-w-md mx-auto" style={{ backgroundColor: `${brandColors.primary}10`, borderColor: `${brandColors.primary}20` }}>
+          <div
+            className="text-center p-8 font-light rounded-xl border max-w-md mx-auto"
+            style={{ backgroundColor: `${brandColors.primary}10`, borderColor: `${brandColors.primary}20` }}
+          >
             <div className="flex justify-center mb-3">
               <div className="rounded-full p-3" style={{ backgroundColor: `${brandColors.primary}20` }}>
                 <Info style={{ color: brandColors.primary }} size={24} />
@@ -220,11 +219,14 @@ export default function ProductRecommendations({ conditions, mainCondition }) {
     );
   }
 
-  if (!products.length) {
+  if (!topConditions.length || Object.values(productsByCondition).flat().length === 0) {
     return (
       <section className="mb-8 md:mb-10">
         <Card className="p-4 sm:p-6 bg-white shadow-sm rounded-xl">
-          <div className="text-center p-8 font-light rounded-xl border max-w-md mx-auto" style={{ backgroundColor: `${brandColors.secondary}10`, borderColor: `${brandColors.secondary}20` }}>
+          <div
+            className="text-center p-8 font-light rounded-xl border max-w-md mx-auto"
+            style={{ backgroundColor: `${brandColors.secondary}10`, borderColor: `${brandColors.secondary}20` }}
+          >
             <div className="flex justify-center mb-3">
               <div className="rounded-full p-3" style={{ backgroundColor: `${brandColors.secondary}20` }}>
                 <Info style={{ color: brandColors.secondary }} size={24} />
@@ -256,142 +258,162 @@ export default function ProductRecommendations({ conditions, mainCondition }) {
           </p>
         </div>
 
-        {/* Category Tabs */}
-
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {getFilteredProducts().map((product) => {
-            const isSelected = selectedProducts.some((p) => p.id === product.id);
-
-            return (
-              <Card
-                key={product.id}
-                className="overflow-hidden border hover:shadow-md transition-shadow duration-300"
-                style={{ borderColor: `${brandColors.secondary}30` }}
+        <div className="mb-6 overflow-x-auto">
+          <div className="flex space-x-2 pb-2 min-w-max">
+            {topConditions.map((condition) => (
+              <button
+                key={condition}
+                onClick={() => setActiveTab(condition)}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap
+                  ${activeTab === condition 
+                    ? 'text-white shadow-sm' 
+                    : 'text-gray-600 hover:text-gray-800 bg-gray-100 hover:bg-gray-200'
+                  }`}
+                style={{ 
+                  backgroundColor: activeTab === condition ? brandColors.primary : undefined 
+                }}
               >
-                <div 
-                  className="p-3 sm:p-4 flex items-center justify-center relative"
-                  style={{ backgroundColor: `${brandColors.secondary}10` }}
-                >
-                  <button
-                  onClick={() => toggleFavorite(product.id)}
-                  className="absolute top-2 right-2 p-2 rounded-full bg-white/80 hover:bg-white transition-colors"
-                  aria-label={favorites[product.id] ? "Retirer des favoris" : "Ajouter aux favoris"}
-                >
-                  <Heart
-                    className={`h-5 w-5 ${favorites[product.id] ? "fill-pink-500 text-pink-500" : "text-gray-400"}`}
-                  />
-                </button>
-                  <div className="relative h-32 w-32 sm:h-40 sm:w-40 md:h-48 md:w-48">
-                    <Image 
-                      src={product.imageUrl || product.image || "/placeholder.svg"} 
-                      alt={product.name || product.title} 
-                      fill 
-                      className="object-contain"
-                    />
-                  </div>
-                  <button
-                    onClick={() => toggleProductSelection(product)}
-                    className={`absolute top-3 right-3 rounded-full p-2 transition-all duration-300 ${
-                      isSelected
-                        ? "text-white shadow-md"
-                        : "bg-white/80 hover:bg-gray-200"
-                    }`}
-                    style={
-                      isSelected 
-                        ? { backgroundColor: brandColors.primary, color: "white" } 
-                        : { color: brandColors.secondary }
-                    }
-                  >
-                    <Heart
-                      size={16}
-                      className={isSelected ? "fill-white" : ""}
-                    />
-                  </button>
-                </div>
+                {condition}
+                {loadingStates[condition] && (
+                  <Loader className="inline-block ml-2 w-3 h-3 animate-spin" />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
 
-                <div className="p-3 sm:p-4">
+        {isLoadingActiveTab ? (
+          <div className="flex justify-center p-12">
+            <Loader className="animate-spin" style={{ color: brandColors.primary }} size={32} />
+          </div>
+        ) : productsForActiveTab.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {productsForActiveTab.map((product) => {
+              const isSelected = selectedProducts.some((p) => p.id === product.id);
+
+              return (
+                <Card
+                  key={product.id}
+                  className="overflow-hidden border hover:shadow-md transition-shadow duration-300"
+                  style={{ borderColor: `${brandColors.secondary}30` }}
+                >
                   <div 
-                    className="inline-block px-2 py-1 text-xs rounded-full mb-2"
-                    style={{ 
-                      backgroundColor: `${brandColors.primary}20`,
-                      color: brandColors.primary
-                    }}
+                    className="p-3 sm:p-4 flex items-center justify-center relative"
+                    style={{ backgroundColor: `${brandColors.secondary}10` }}
                   >
-                    Pour : {product.issue || (product.category && product.category.charAt(0).toUpperCase() + product.category.slice(1))}
+                    <button
+                      onClick={() => toggleFavorite(product.id)}
+                      className="absolute top-2 right-2 p-2 rounded-full bg-white/80 hover:bg-white transition-colors"
+                      aria-label={favorites[product.id] ? "Retirer des favoris" : "Ajouter aux favoris"}
+                    >
+                      <Heart
+                        className={`h-5 w-5 ${favorites[product.id] ? "fill-pink-500 text-pink-500" : "text-gray-400"}`}
+                      />
+                    </button>
+                    <div className="relative h-32 w-32 sm:h-40 sm:w-40 md:h-48 md:w-48">
+                      <Image 
+                        src={product.imageUrl || product.image || "/placeholder.svg"} 
+                        alt={product.name || product.title} 
+                        fill 
+                        className="object-contain"
+                      />
+                    </div>
                   </div>
-                  <h3 
-                    className="font-semibold text-base sm:text-lg mb-1"
-                    style={{ color: brandColors.secondary }}
-                  >
-                    {product.name || product.title}
-                  </h3>
-                  <p className="text-gray-600 text-xs sm:text-sm mb-3 line-clamp-2">{product.description}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold" style={{ color: brandColors.primary }}>{product.formattedPrice || formatPrice(product.price)}</span>
-                    <Button 
-                      onClick={() => toggleProductSelection(product)} 
-                      className={`
-                        relative overflow-hidden text-sm py-1.5 px-4 h-auto 
-                        rounded-full transition-all duration-300
-                        flex items-center gap-1.5 font-medium
-                        ${isSelected 
-                          ? 'shadow-inner' 
-                          : 'shadow-sm hover:shadow'
-                        }
-                      `}
+
+                  <div className="p-3 sm:p-4">
+                    <div 
+                      className="inline-block px-2 py-1 text-xs rounded-full mb-2"
                       style={{ 
-                        backgroundColor: isSelected 
-                          ? `${brandColors.primary}10` 
-                          : brandColors.primary,
-                        color: isSelected 
-                          ? brandColors.primary 
-                          : '#ffffff',
-                        border: isSelected 
-                          ? `1px solid ${brandColors.primary}` 
-                          : 'none',
-                        transform: isSelected ? 'scale(0.98)' : 'scale(1)',
+                        backgroundColor: `${brandColors.primary}20`,
+                        color: brandColors.primary
                       }}
                     >
-                      {isSelected ? (
-                        <>
-                          <span className="absolute inset-0 bg-gradient-to-r opacity-10"
-                                style={{ 
-                                  background: `linear-gradient(45deg, transparent, ${brandColors.primary}40, transparent)`,
-                                  animation: 'shine 2s infinite'
-                                }}></span>
-                          <Check className="h-4 w-4" />
-                          <span className="relative">Dans le panier</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="absolute inset-0 bg-gradient-to-r opacity-30"
-                                style={{ 
-                                  background: `linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent)`,
-                                  animation: 'shine 1.5s infinite'
-                                }}></span>
-                          <ShoppingCart className="h-4 w-4" />
-                          <span className="relative">Ajouter</span>
-                        </>
-                      )}
-                    </Button>
-                    
-                    <style jsx global>{`
-                      @keyframes shine {
-                        0% {
-                          left: -100%;
+                      Pour : {product.category || product.issue || "Soins"}
+                    </div>
+                    <h3 
+                      className="font-semibold text-base sm:text-lg mb-1"
+                      style={{ color: brandColors.secondary }}
+                    >
+                      {product.name || product.title}
+                    </h3>
+                    <p className="text-gray-600 text-xs sm:text-sm mb-3 line-clamp-2">{product.description}</p>
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold" style={{ color: brandColors.primary }}>{product.formattedPrice || formatPrice(product.price)}</span>
+                      <Button 
+                        onClick={() => toggleProductSelection(product)} 
+                        className={`
+                          relative overflow-hidden text-sm py-1.5 px-4 h-auto 
+                          rounded-full transition-all duration-300
+                          flex items-center gap-1.5 font-medium
+                          ${isSelected 
+                            ? 'shadow-inner' 
+                            : 'shadow-sm hover:shadow'
+                          }
+                        `}
+                        style={{ 
+                          backgroundColor: isSelected 
+                            ? `${brandColors.primary}10` 
+                            : brandColors.primary,
+                          color: isSelected 
+                            ? brandColors.primary 
+                            : '#ffffff',
+                          border: isSelected 
+                            ? `1px solid ${brandColors.primary}` 
+                            : 'none',
+                          transform: isSelected ? 'scale(0.98)' : 'scale(1)',
+                        }}
+                      >
+                        {isSelected ? (
+                          <>
+                            <span className="absolute inset-0 bg-gradient-to-r opacity-10"
+                                  style={{ 
+                                    background: `linear-gradient(45deg, transparent, ${brandColors.primary}40, transparent)`,
+                                    animation: 'shine 2s infinite'
+                                  }}></span>
+                            <Check className="h-4 w-4" />
+                            <span className="relative">Dans le panier</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="absolute inset-0 bg-gradient-to-r opacity-30"
+                                  style={{ 
+                                    background: `linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent)`,
+                                    animation: 'shine 1.5s infinite'
+                                  }}></span>
+                            <ShoppingCart className="h-4 w-4" />
+                            <span className="relative">Ajouter</span>
+                          </>
+                        )}
+                      </Button>
+                      
+                      <style jsx global>{`
+                        @keyframes shine {
+                          0% {
+                            left: -100%;
+                          }
+                          100% {
+                            left: 100%;
+                          }
                         }
-                        100% {
-                          left: 100%;
-                        }
-                      }
-                    `}</style>
+                      `}</style>
+                    </div>
                   </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-center p-8 font-light rounded-xl border max-w-md mx-auto" 
+                style={{ backgroundColor: `${brandColors.secondary}10`, borderColor: `${brandColors.secondary}20` }}>
+            <div className="flex justify-center mb-3">
+              <div className="rounded-full p-3" style={{ backgroundColor: `${brandColors.secondary}20` }}>
+                <Info style={{ color: brandColors.secondary }} size={24} />
+              </div>
+            </div>
+            <p className="text-gray-700 font-medium mb-2">Aucun produit disponible</p>
+            <p className="text-gray-600">Nous n'avons pas trouvé de produits pour "{activeTab}".</p>
+          </div>
+        )}
 
         {selectedProducts.length > 0 && (
           <div className="mt-8 flex justify-center">

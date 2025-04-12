@@ -22,12 +22,30 @@ export default function ResultsSection({ results }) {
 
   if (!results) return null;
 
+  // Extract top 3 skin conditions based on probability
+  const topConditions = Object.entries(results.skin_disease.probabilities)
+    .sort(([, valueA], [, valueB]) => valueB - valueA)
+    .slice(0, 3)
+    .reduce((obj, [key, value]) => {
+      obj[key] = value;
+      return obj;
+    }, {});
+
+  // Pass these conditions to ProductRecommendations via a DOM attribute
+  useEffect(() => {
+    const resultsSectionEl = document.getElementById('results-section');
+    if (resultsSectionEl) {
+      resultsSectionEl.setAttribute('data-conditions', JSON.stringify(topConditions));
+    }
+  }, [results]);
+
   const getProgressColor = (probability) => {
-    if (probability > 20) return "bg-red-400"
-    if (probability > 10) return "bg-orange-400"
-    if (probability > 5) return "bg-yellow-400"
-    return "bg-green-400"
-  }
+    if (probability > 20) return "bg-red-400";
+    if (probability > 10) return "bg-orange-400";
+    if (probability > 5) return "bg-yellow-400";
+    return "bg-green-400";
+  };
+
   const renderProbabilityBars = (probabilities) => {
     // Sort probabilities by value (highest first)
     const sortedProbabilities = Object.entries(probabilities).sort(
@@ -54,7 +72,7 @@ export default function ResultsSection({ results }) {
               max={100}
               className="h-2 bg-gray-100"
               indicatorClassName={getProgressColor(probability)}
-              />
+            />
           </div>
         ))}
 
@@ -77,7 +95,7 @@ export default function ResultsSection({ results }) {
   };
 
   return (
-    <section id="results" className="mb-8 md:mb-10">
+    <section id="results-section" className="mb-8 md:mb-10">
       <Card className="p-4 sm:p-6 bg-white shadow-sm rounded-xl">
         <h2 className="text-xl sm:text-2xl font-semibold mb-4 sm:mb-6 text-center">
           Résultats de Votre Analyse Cutanée
@@ -88,7 +106,14 @@ export default function ResultsSection({ results }) {
             <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">
               Problèmes de Peau Détectés
               <span className="block text-sm font-normal mt-1">
-                Condition principale: <span style={{ color: brandColors.primary }} className="font-bold text-xl">{results.skin_disease.prediction}</span> ({results.skin_disease.confidence.toFixed(2)}%)
+                Condition principale:{" "}
+                <span
+                  style={{ color: brandColors.primary }}
+                  className="font-bold text-xl"
+                >
+                  {results.skin_disease.prediction}
+                </span>{" "}
+                ({results.skin_disease.confidence.toFixed(2)}%)
               </span>
             </h3>
 
@@ -96,27 +121,36 @@ export default function ResultsSection({ results }) {
           </div>
 
           <div>
-            <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">Analyse Détaillée</h3>
+            <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">
+              Analyse Détaillée
+            </h3>
 
             <Accordion type="single" collapsible className="w-full">
               <AccordionItem value="interpretation">
-                <AccordionTrigger 
+                <AccordionTrigger
                   className="py-2 sm:py-3"
-                  style={{ color: brandColors.primary, "&:hover": { color: brandColors.secondary } }}
+                  style={{
+                    color: brandColors.primary,
+                    "&:hover": { color: brandColors.secondary },
+                  }}
                 >
                   Interprétation
                 </AccordionTrigger>
                 <AccordionContent className="text-xs sm:text-sm">
                   <p className="text-gray-600">
-                    {results.ai_analysis.interpretation || "Aucune interprétation disponible"}
+                    {results.ai_analysis.interpretation ||
+                      "Aucune interprétation disponible"}
                   </p>
                 </AccordionContent>
               </AccordionItem>
 
               <AccordionItem value="advice">
-                <AccordionTrigger 
+                <AccordionTrigger
                   className="py-2 sm:py-3"
-                  style={{ color: brandColors.primary, "&:hover": { color: brandColors.secondary } }}
+                  style={{
+                    color: brandColors.primary,
+                    "&:hover": { color: brandColors.secondary },
+                  }}
                 >
                   Conseils Personnalisés
                 </AccordionTrigger>
@@ -128,16 +162,20 @@ export default function ResultsSection({ results }) {
               </AccordionItem>
 
               <AccordionItem value="routine">
-                <AccordionTrigger 
+                <AccordionTrigger
                   className="py-2 sm:py-3"
-                  style={{ color: brandColors.primary, "&:hover": { color: brandColors.secondary } }}
+                  style={{
+                    color: brandColors.primary,
+                    "&:hover": { color: brandColors.secondary },
+                  }}
                 >
                   Routine Recommandée
                 </AccordionTrigger>
                 <AccordionContent className="text-xs sm:text-sm">
                   <div className="space-y-3">
                     <div className="text-gray-600">
-                      {results.ai_analysis.routine || "Aucune routine disponible"}
+                      {results.ai_analysis.routine ||
+                        "Aucune routine disponible"}
                     </div>
                   </div>
                 </AccordionContent>

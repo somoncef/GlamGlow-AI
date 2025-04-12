@@ -22,6 +22,24 @@ export default function Home() {
       ?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // Extract top conditions for product recommendations
+  let conditions = null;
+  let mainCondition = null;
+  
+  if (analysisResults?.skin_disease?.probabilities) {
+    // Get the top 3 conditions by probability
+    conditions = Object.entries(analysisResults.skin_disease.probabilities)
+      .sort(([, valueA], [, valueB]) => valueB - valueA)
+      .slice(0, 3)
+      .reduce((obj, [key, value]) => {
+        obj[key] = value;
+        return obj;
+      }, {});
+      
+    // Main condition is the one with highest probability
+    mainCondition = analysisResults.skin_disease.prediction;
+  }
+
   return (
     <main className="w-full h-full flex flex-col items-center justify-center">
       <header className="text-center flex flex-col items-center mb-8 md:mb-10">
@@ -54,8 +72,8 @@ export default function Home() {
             key={JSON.stringify(analysisResults)} // Adding a key to force re-render
           />
           <ProductRecommendations 
-            skinDisease={analysisResults.skin_disease.prediction}
-            skinType={analysisResults.skin_type.prediction}
+            conditions={conditions}
+            mainCondition={mainCondition}
           />
         </div>
       )}
