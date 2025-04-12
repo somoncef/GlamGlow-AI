@@ -7,7 +7,9 @@ import { Card } from "@/components/ui/card";
 import { Upload, Camera, RefreshCw, Info, X, ArrowLeft, ArrowRight } from "lucide-react";
 import { getBrandColors } from "@/lib/brandConfig";
 
-const API_URL = "http://localhost:5000";
+const API_URL = process.env.NODE_ENV === "production" 
+  ? process.env.NEXT_PUBLIC_API_URL 
+  : "http://localhost:5000";
 
 export default function UploadSection({ onAnalysisComplete }) {
   const [image, setImage] = useState(null);
@@ -43,63 +45,63 @@ export default function UploadSection({ onAnalysisComplete }) {
       id: 0,
       isPositive: true,
       text: "Visage centré et entièrement visible",
-      goodImg: "/examples/good-centered.jpg",
+      goodImg: "/examples/good-centered.png",
       goodAlt: "Bon exemple: visage centré",
-      badImg: "/examples/bad-centered.jpg",
+      badImg: "/examples/bad-centered.png",
       badAlt: "Mauvais exemple: visage décentré"
     },
     {
       id: 1,
       isPositive: true,
       text: "Bonne lumière naturelle",
-      goodImg: "/examples/good-lighting.jpg",
+      goodImg: "/examples/good-lighting.png",
       goodAlt: "Bon exemple: bonne lumière",
-      badImg: "/examples/bad-lighting.jpg",
+      badImg: "/examples/bad-lighting.png",
       badAlt: "Mauvais exemple: mauvaise lumière"
     },
     {
       id: 2,
       isPositive: true,
       text: "Peau propre sans maquillage",
-      goodImg: "/examples/good-clean.jpg",
+      goodImg: "/examples/good-clean.png",
       goodAlt: "Bon exemple: peau propre",
-      badImg: "/examples/bad-makeup.jpg",
+      badImg: "/examples/bad-makeup.png",
       badAlt: "Mauvais exemple: avec maquillage"
     },
     {
       id: 3,
       isPositive: true,
       text: "Vue de face pour les meilleures analyses",
-      goodImg: "/examples/good-angle.jpg",
+      goodImg: "/examples/good-angle.png",
       goodAlt: "Bon exemple: vue de face",
-      badImg: "/examples/bad-angle.jpg",
+      badImg: "/examples/bad-angle.png",
       badAlt: "Mauvais exemple: angle inadéquat"
     },
     {
       id: 4,
       isPositive: true,
       text: "Pour les points noirs ou problèmes difficiles à voir : Préférez une photo rapprochée et nette de la zone concernée",
-      goodImg: "/examples/good-closeup.jpg",
+      goodImg: "/examples/good-closeup.png",
       goodAlt: "Bon exemple: gros plan net",
-      badImg: "/examples/bad-blurry.jpg",
+      badImg: "/examples/bad-blurry.png",
       badAlt: "Mauvais exemple: photo floue"
     },
     {
       id: 5,
       isPositive: false,
       text: "Évitez les filtres et les retouches photo",
-      goodImg: "/examples/good-nofilter.jpg",
+      goodImg: "/examples/good-nofilter.png",
       goodAlt: "Bon exemple: sans filtre",
-      badImg: "/examples/bad-filter.jpg",
+      badImg: "/examples/bad-filter.png",
       badAlt: "Mauvais exemple: avec filtre"
     },
     {
       id: 6,
       isPositive: false,
       text: "Évitez les angles extrêmes ou vues partielles",
-      goodImg: "/examples/good-full.jpg",
+      goodImg: "/examples/good-full.png",
       goodAlt: "Bon exemple: vue complète",
-      badImg: "/examples/bad-partial.jpg",
+      badImg: "/examples/bad-partial.png",
       badAlt: "Mauvais exemple: vue partielle"
     }
   ];
@@ -162,7 +164,7 @@ export default function UploadSection({ onAnalysisComplete }) {
     
     canvas.toBlob(
       (blob) => {
-        const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
+        const file = new File([blob], "camera-capture.png", { type: "image/jpeg" });
         setSelectedImage(file);
         const imageDataUrl = URL.createObjectURL(blob);
         setPreviewUrl(imageDataUrl);
@@ -278,7 +280,7 @@ export default function UploadSection({ onAnalysisComplete }) {
               Instructions pour la photo ({currentInstructionIndex + 1}/{instructionsList.length})
             </h3>
             
-            <div className="h-[280px] mb-6">
+            <div className="h-full mb-6">
               {/* Display current instruction */}
               <div className="mb-6">
                 <div className="flex items-start mb-3">
@@ -312,7 +314,7 @@ export default function UploadSection({ onAnalysisComplete }) {
                       <Image 
                         src={instructionsList[currentInstructionIndex].badImg} 
                         alt={instructionsList[currentInstructionIndex].badAlt} 
-                        fill 
+                        fill
                         className="object-cover" 
                       />
                       <div className="absolute bottom-0 left-0 right-0 bg-red-400 text-white text-xs px-2 py-0.5 text-center">
