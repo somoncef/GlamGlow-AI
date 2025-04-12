@@ -77,7 +77,7 @@ export default function Home() {
           />
         </div>
       )}
-      {/* <Disclaimer /> */}
+       <Disclaimer />
     </main>
   );
 }

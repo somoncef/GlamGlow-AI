@@ -94,15 +94,6 @@ export default function UploadSection({ onAnalysisComplete }) {
       goodAlt: "Bon exemple: sans filtre",
       badImg: "/examples/bad-filter.png",
       badAlt: "Mauvais exemple: avec filtre"
-    },
-    {
-      id: 6,
-      isPositive: false,
-      text: "Évitez les angles extrêmes ou vues partielles",
-      goodImg: "/examples/good-full.png",
-      goodAlt: "Bon exemple: vue complète",
-      badImg: "/examples/bad-partial.png",
-      badAlt: "Mauvais exemple: vue partielle"
     }
   ];
 
