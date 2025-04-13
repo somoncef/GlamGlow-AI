@@ -10,8 +10,8 @@ import { getBrandColors, getBrandConfig } from "@/lib/brandConfig";
 // Format price function
 const formatPrice = (price) => {
   if (!price) return "";
-  const numericPrice = Number.parseFloat(price);
-  return `${numericPrice.toFixed(2)} dhs`;
+  const numericPrice = Number.parseFloat(price) / 100; // Adjust price by dividing by 100
+  return `${numericPrice.toFixed(2)} MAD`;
 };
 
 export default function ProductRecommendations({ conditions, mainCondition }) {
@@ -338,7 +338,7 @@ export default function ProductRecommendations({ conditions, mainCondition }) {
                     </h3>
                     <p className="text-gray-600 text-xs sm:text-sm mb-3 line-clamp-2">{product.description}</p>
                     <div className="flex items-center justify-between">
-                      <span className="font-bold" style={{ color: brandColors.primary }}>{product.formattedPrice || formatPrice(product.price)}</span>
+                      <span className="font-bold" style={{ color: brandColors.primary }}>{ formatPrice(product.price)}</span>
                       <Button 
                         onClick={() => toggleProductSelection(product)} 
                         className={`
