@@ -28,7 +28,6 @@ export default function UploadSection({ onAnalysisComplete }) {
 
   const toggleInstructions = () => {
     setShowInstructions(!showInstructions);
-    // Reset to first instruction when opening
     if (!showInstructions) setCurrentInstructionIndex(0);
   };
 
@@ -175,6 +174,25 @@ export default function UploadSection({ onAnalysisComplete }) {
     setError(null);
   };
 
+  const FaceGuide = () => (
+    <svg
+      className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 pointer-events-none"
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <ellipse
+        cx="50"
+        cy="50"
+        rx="35"
+        ry="45"
+        stroke={`${brandColors.primary}80`}
+        strokeWidth="2"
+        strokeDasharray="4 2"
+      />
+    </svg>
+  );
+
   const analyzeImage = async () => {
     if (!selectedImage && !previewUrl) {
       setError("Veuillez d'abord sélectionner une image");
@@ -202,7 +220,6 @@ export default function UploadSection({ onAnalysisComplete }) {
         throw new Error("Server responded with an error");
       }
 
-      // Transform the API response format to match the component's expected structure
       const transformedData = {
         skin_disease: {
           prediction: data.prediction.label,
@@ -210,7 +227,7 @@ export default function UploadSection({ onAnalysisComplete }) {
           probabilities: data.prediction.all_probabilities,
         },
         skin_type: {
-          prediction: "Non détecté", // The API doesn't provide skin type
+          prediction: "Non détecté",
           confidence: 0,
           probabilities: {},
         },
@@ -221,10 +238,8 @@ export default function UploadSection({ onAnalysisComplete }) {
         },
       };
 
-      // Pass the results to the parent component
       onAnalysisComplete(transformedData);
 
-      // Scroll to results
       document
         .getElementById("results")
         ?.scrollIntoView({ behavior: "smooth" });
@@ -272,7 +287,6 @@ export default function UploadSection({ onAnalysisComplete }) {
             </h3>
             
             <div className="h-full mb-6">
-              {/* Display current instruction */}
               <div className="mb-6">
                 <div className="flex items-start mb-3">
                   <span className="text-lg font-medium">
@@ -317,7 +331,6 @@ export default function UploadSection({ onAnalysisComplete }) {
               </div>
             </div>
             
-            {/* Progress indicators */}
             <div className="flex justify-center space-x-1 mb-6">
               {instructionsList.map((_, index) => (
                 <div 
@@ -336,7 +349,6 @@ export default function UploadSection({ onAnalysisComplete }) {
               ))}
             </div>
             
-            {/* Navigation buttons */}
             <div className="flex gap-4">
               <Button 
                 onClick={goToPreviousInstruction} 
@@ -390,6 +402,7 @@ export default function UploadSection({ onAnalysisComplete }) {
               playsInline
               muted
             />
+            <FaceGuide />
             <canvas ref={canvasRef} className="hidden" />
             <div className="absolute bottom-3 left-0 right-0 flex justify-center">
               <Button 
