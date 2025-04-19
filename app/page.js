@@ -12,9 +12,11 @@ import { Disclaimer } from "@/components/disclaimer";
 export default function Home() {
   const brand = getBrandConfig();
   const [analysisResults, setAnalysisResults] = useState(null);
+  const [imageUrl, setImageUrl] = useState(null);
 
-  const handleAnalysisComplete = (results) => {
+  const handleAnalysisComplete = (results, originalImageUrl) => {
     setAnalysisResults(results);
+    setImageUrl(originalImageUrl);
     console.log("Analysis Results in page.js:", results);
     // Scroll to results
     document
@@ -22,22 +24,34 @@ export default function Home() {
       ?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Extract top conditions for product recommendations
+  // Préparer les données pour les recommandations de produits
   let conditions = null;
   let mainCondition = null;
-  
-  if (analysisResults?.skin_disease?.probabilities) {
-    // Get the top 3 conditions by probability
-    conditions = Object.entries(analysisResults.skin_disease.probabilities)
+
+  if (analysisResults?.detections && analysisResults.detections.length > 0) {
+    // Grouper les détections par type et prendre le niveau de confiance le plus élevé pour chaque type
+    const conditionMap = {};
+    analysisResults.detections.forEach(detection => {
+      const className = detection.class_name;
+      if (!conditionMap[className] || detection.confidence > conditionMap[className]) {
+        conditionMap[className] = detection.confidence;
+      }
+    });
+
+    // Convertir en format pour les recommandations (top 3)
+    conditions = Object.entries(conditionMap)
       .sort(([, valueA], [, valueB]) => valueB - valueA)
       .slice(0, 3)
       .reduce((obj, [key, value]) => {
-        obj[key] = value;
+        obj[key] = value * 100; // Convertir en pourcentage
         return obj;
       }, {});
+
+    // La condition principale est celle avec la confiance la plus élevée
+    const [topClass, _] = Object.entries(conditionMap)
+      .sort(([, valueA], [, valueB]) => valueB - valueA)[0] || [];
       
-    // Main condition is the one with highest probability
-    mainCondition = analysisResults.skin_disease.prediction;
+    mainCondition = topClass;
   }
 
   return (
@@ -53,7 +67,7 @@ export default function Home() {
             alt={`${brand.name} Logo`}
             width={200}
             height={100}
-            style={{ height: "auto" }} // Add this to maintain aspect ratio
+            style={{ height: "auto" }}
             priority
           />
         </Link>
@@ -62,22 +76,23 @@ export default function Home() {
           personnalisée de votre peau et des recommandations de produits
         </p>
       </header>
-      
+
       <UploadSection onAnalysisComplete={handleAnalysisComplete} />
-      
+
       {analysisResults && (
         <div id="results" className="w-full max-w-4xl ">
-          <ResultsSection 
-            results={analysisResults} 
-            key={JSON.stringify(analysisResults)} // Adding a key to force re-render
+          <ResultsSection
+            results={analysisResults}
+            imageUrl={imageUrl}
+            key={JSON.stringify(analysisResults)} // Forcer le re-rendu si les résultats changent
           />
-          <ProductRecommendations 
+          <ProductRecommendations
             conditions={conditions}
             mainCondition={mainCondition}
           />
         </div>
       )}
-       <Disclaimer />
+      <Disclaimer />
     </main>
   );
 }

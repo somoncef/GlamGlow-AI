@@ -220,25 +220,14 @@ export default function UploadSection({ onAnalysisComplete }) {
         throw new Error("Server responded with an error");
       }
 
-      const transformedData = {
-        skin_disease: {
-          prediction: data.prediction.label,
-          confidence: data.prediction.confidence,
-          probabilities: data.prediction.all_probabilities,
-        },
-        skin_type: {
-          prediction: "Non détecté",
-          confidence: 0,
-          probabilities: {},
-        },
-        ai_analysis: data.ai_analysis,
-        recommendations: {
-          skin_disease: "Voir les conseils personnalisés ci-dessous",
-          skin_type: "Voir les conseils personnalisés ci-dessous",
-        },
-      };
+      // Adapter la structure des données pour le nouveau backend YOLO
+      if (!data.success) {
+        throw new Error(data.message || "Erreur lors de l'analyse de l'image");
+      }
 
-      onAnalysisComplete(transformedData);
+      // Passer directement les données du backend au composant de résultats
+      // et transmettre l'URL de l'image originale pour l'annotation
+      onAnalysisComplete(data, previewUrl);
 
       document
         .getElementById("results")
