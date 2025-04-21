@@ -289,7 +289,7 @@ export default function UploadSection({ onAnalysisComplete }) {
     // Update acceptance state
     setTermsAccepted(true);
 
-    // Process the file in a separate event loop to ensure UI updates first
+    // Process the file if there was a pending upload
     if (fileToProcess) {
       // Use a longer timeout to ensure the modal fully closes and state updates
       setTimeout(() => {
@@ -299,6 +299,11 @@ export default function UploadSection({ onAnalysisComplete }) {
         setSelectedImage(fileToProcess);
         setImage(fileUrl);
         setError(null);
+      }, 100);
+    } else {
+      // If no pending upload but user was trying to use camera, start the camera
+      setTimeout(() => {
+        startCamera();
       }, 100);
     }
 
@@ -333,6 +338,12 @@ export default function UploadSection({ onAnalysisComplete }) {
 
   const startCamera = async () => {
     try {
+      // Check if terms are accepted before starting camera
+      if (!termsAccepted) {
+        setShowTerms(true);
+        return;
+      }
+
       setShowCamera(true);
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user" },
