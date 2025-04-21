@@ -34,35 +34,15 @@ const class_colors = {
 }
 
 // Fonction pour obtenir des conseils en fonction des détections
-const getSkinAdvice = (detections) => {
-  // Grouper et compter les détections par type
-  const conditionCounts = {};
-  detections.forEach(detection => {
-    const className = detection.class_name;
-    if (!conditionCounts[className]) {
-      conditionCounts[className] = {
-        count: 1,
-        confidence: detection.confidence
-      };
-    } else {
-      conditionCounts[className].count++;
-      if (detection.confidence > conditionCounts[className].confidence) {
-        conditionCounts[className].confidence = detection.confidence;
-      }
-    }
-  });
-
-  // Trouver la condition principale (celle avec le plus haut niveau de confiance)
-  let mainCondition = null;
-  let highestConfidence = 0;
-  
-  Object.entries(conditionCounts).forEach(([className, data]) => {
-    if (data.confidence > highestConfidence) {
-      highestConfidence = data.confidence;
-      mainCondition = className;
-    }
-  });
-
+const getSkinAdvice = (detections, aiAnalysis) => {
+  // Si nous avons l'analyse AI directement de la réponse, l'utiliser
+  if (aiAnalysis) {
+    return {
+      interpretation: aiAnalysis.interpretation || "Aucune interprétation disponible",
+      conseils: aiAnalysis.conseils || "Aucun conseil disponible",
+      routine: aiAnalysis.routine || "Aucune routine disponible"
+    };
+  }
   // Générer des conseils en fonction de la condition principale
   const advice = {
     interpretation: "Aucune interprétation disponible",
@@ -202,9 +182,8 @@ export default function ResultsSection({ results, imageUrl }) {
       topConditions
     };
   };
-
-  const detectionData = prepareDetectionData();
-  const skinAdvice = getSkinAdvice(results.detections || []);
+    const detectionData = prepareDetectionData();
+  const skinAdvice = getSkinAdvice(results.detections || [], results.ai_analysis);
 
   // Transmettre les conditions cutanées détectées aux recommandations de produits
   useEffect(() => {

@@ -33,6 +33,7 @@ export default function UploadSection({ onAnalysisComplete }) {
   const [showTerms, setShowTerms] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [pendingUpload, setPendingUpload] = useState(null);
+  const [loadingImages, setLoadingImages] = useState({ good: true, bad: true });
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -45,6 +46,77 @@ export default function UploadSection({ onAnalysisComplete }) {
     const hasAcceptedTerms = localStorage.getItem("termsAccepted") === "true";
     setTermsAccepted(hasAcceptedTerms);
   }, []);
+
+  // Modern image skeleton loader component
+  const ImageSkeleton = ({ type }) => {
+    const isGood = type === 'good';
+    const backgroundColor = isGood ? 'bg-green-50' : 'bg-red-50';
+    const borderColor = isGood ? 'border-green-200' : 'border-red-200';
+    const iconColor = isGood ? brandColors.primary : '#f56565';
+    
+    return (
+      <div className={`absolute inset-0 ${backgroundColor} flex flex-col items-center justify-center`}>
+        <div className="relative w-full h-full">
+          {/* Shimmer effect overlay */}
+          <div className="absolute inset-0 overflow-hidden">
+            <div className="shimmer-effect"></div>
+          </div>
+          
+          {/* Content skeleton */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
+            <div className={`w-16 h-16 rounded-full ${borderColor} border-2 flex items-center justify-center mb-2`}>
+              <Camera className="h-6 w-6" style={{ color: iconColor }} />
+            </div>
+            
+            {/* Skeleton lines */}
+            <div className={`w-3/4 h-2 ${borderColor} rounded-full mb-2 animate-pulse`}></div>
+            <div className={`w-1/2 h-2 ${borderColor} rounded-full animate-pulse`}></div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Add shimmer effect CSS
+  useEffect(() => {
+    // Add the shimmer effect styles if they don't already exist
+    if (!document.getElementById('shimmer-style')) {
+      const style = document.createElement('style');
+      style.id = 'shimmer-style';
+      style.innerHTML = `
+        @keyframes shimmer {
+          0% {
+            transform: translateX(-100%);
+          }
+          100% {
+            transform: translateX(100%);
+          }
+        }
+        .shimmer-effect {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.5) 50%,
+            rgba(255, 255, 255, 0) 100%
+          );
+          animation: shimmer 1.5s infinite;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  }, []);
+
+  // Reset loading states when changing instruction
+  useEffect(() => {
+    if (showInstructions) {
+      setLoadingImages({ good: true, bad: true });
+    }
+  }, [currentInstructionIndex, showInstructions]);
 
   const toggleInstructions = () => {
     setShowInstructions(!showInstructions);
@@ -201,22 +273,22 @@ export default function UploadSection({ onAnalysisComplete }) {
     if (e && e.preventDefault) {
       e.preventDefault();
     }
-    
+
     // First save the pending upload reference before state updates
     const fileToProcess = pendingUpload;
-    
+
     // Update local storage first to ensure persistence
     localStorage.setItem("termsAccepted", "true");
-    
+
     // Clear pending upload state
     setPendingUpload(null);
-    
+
     // Close the modal
     setShowTerms(false);
-    
+
     // Update acceptance state
     setTermsAccepted(true);
-    
+
     // Process the file in a separate event loop to ensure UI updates first
     if (fileToProcess) {
       // Use a longer timeout to ensure the modal fully closes and state updates
@@ -229,7 +301,7 @@ export default function UploadSection({ onAnalysisComplete }) {
         setError(null);
       }, 100);
     }
-    
+
     return false;
   };
 
@@ -238,13 +310,13 @@ export default function UploadSection({ onAnalysisComplete }) {
     if (e && e.preventDefault) {
       e.preventDefault();
     }
-    
+
     setShowTerms(false);
     setPendingUpload(null);
     setError(
       "Vous devez accepter les conditions d'utilisation pour utiliser cette fonctionnalité."
     );
-    
+
     return false;
   };
 
@@ -480,19 +552,25 @@ export default function UploadSection({ onAnalysisComplete }) {
           </h4>
           <p className="mb-3">
             Nous nous réservons le droit de modifier ces conditions à tout
-            moment, sans préavis et à notre seule discrétion. Les modifications entrent en vigueur dès leur publication
-            sur notre site et s'appliquent à toutes les activités effectuées après la date de publication.
+            moment, sans préavis et à notre seule discrétion. Les modifications
+            entrent en vigueur dès leur publication sur notre site et
+            s'appliquent à toutes les activités effectuées après la date de
+            publication.
           </p>
           <p className="mb-3">
-            Il est de votre responsabilité de consulter régulièrement nos conditions d'utilisation pour prendre connaissance 
-            des modifications. Votre utilisation continue de notre service après la publication des modifications constitue 
-            votre acceptation de ces modifications.
+            Il est de votre responsabilité de consulter régulièrement nos
+            conditions d'utilisation pour prendre connaissance des
+            modifications. Votre utilisation continue de notre service après la
+            publication des modifications constitue votre acceptation de ces
+            modifications.
           </p>
           <p className="mb-6">
-            Dans certains cas, nous pouvons vous informer des modifications importantes par e-mail ou par une notification 
-            sur notre plateforme, mais nous ne sommes pas tenus de le faire. Si vous n'acceptez pas les nouvelles conditions, 
-            vous devez cesser d'utiliser notre service. Toute utilisation du service après la modification des conditions 
-            sera soumise aux conditions modifiées.
+            Dans certains cas, nous pouvons vous informer des modifications
+            importantes par e-mail ou par une notification sur notre plateforme,
+            mais nous ne sommes pas tenus de le faire. Si vous n'acceptez pas
+            les nouvelles conditions, vous devez cesser d'utiliser notre
+            service. Toute utilisation du service après la modification des
+            conditions sera soumise aux conditions modifiées.
           </p>
 
           <h4
@@ -506,21 +584,25 @@ export default function UploadSection({ onAnalysisComplete }) {
           </h4>
           <p className="mb-3">
             Si vous avez moins de 18 ans, vous devez obtenir le consentement
-            d'un parent ou tuteur légal avant d'utiliser notre service. Notre service n'est pas destiné aux 
-            personnes âgées de moins de 13 ans, conformément aux dispositions du Règlement Général sur la Protection 
+            d'un parent ou tuteur légal avant d'utiliser notre service. Notre
+            service n'est pas destiné aux personnes âgées de moins de 13 ans,
+            conformément aux dispositions du Règlement Général sur la Protection
             des Données (RGPD) et autres législations applicables.
           </p>
           <p className="mb-3">
-            Les parents et tuteurs légaux sont responsables de la supervision des activités des mineurs sur notre 
-            plateforme. Ils doivent s'assurer que les mineurs comprennent les implications de l'analyse de la peau 
-            et du partage de leurs images.
+            Les parents et tuteurs légaux sont responsables de la supervision
+            des activités des mineurs sur notre plateforme. Ils doivent
+            s'assurer que les mineurs comprennent les implications de l'analyse
+            de la peau et du partage de leurs images.
           </p>
           <p className="mb-6">
-            Nous nous réservons le droit de demander une vérification de l'âge à tout moment et de suspendre ou 
-            résilier l'accès au service si nous avons des raisons de croire qu'un utilisateur n'a pas l'âge requis 
-            ou n'a pas obtenu le consentement parental nécessaire. Si vous êtes parent ou tuteur légal et découvrez 
-            qu'un mineur sous votre responsabilité utilise notre service sans votre consentement, veuillez nous 
-            contacter immédiatement.
+            Nous nous réservons le droit de demander une vérification de l'âge à
+            tout moment et de suspendre ou résilier l'accès au service si nous
+            avons des raisons de croire qu'un utilisateur n'a pas l'âge requis
+            ou n'a pas obtenu le consentement parental nécessaire. Si vous êtes
+            parent ou tuteur légal et découvrez qu'un mineur sous votre
+            responsabilité utilise notre service sans votre consentement,
+            veuillez nous contacter immédiatement.
           </p>
 
           <h4
@@ -625,6 +707,7 @@ export default function UploadSection({ onAnalysisComplete }) {
     <Card className="p-4 sm:p-6 mb-8 md:mb-10 bg-white shadow-sm rounded-xl">
       <div className="text-center mb-4 sm:mb-6 relative">
         <div className="flex items-center justify-center">
+          {" "}
           <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-2">
             Téléchargez Votre Photo
           </h2>
@@ -640,6 +723,15 @@ export default function UploadSection({ onAnalysisComplete }) {
           Pour de meilleurs résultats, utilisez une photo de face bien éclairée,
           sans maquillage
         </p>
+        <div
+          className="mt-2 mb-4 px-3 py-2 border-l-4 italic text-center w-full text-gray-700 bg-gray-50 rounded-r-md text-xs sm:text-sm"
+          style={{ borderLeftColor: brandColors.primary }}
+        >
+          <p>
+            « La qualité de votre photo influence directement la précision de
+            notre analyse. »
+          </p>
+        </div>
       </div>
 
       {showInstructions && (
@@ -674,11 +766,15 @@ export default function UploadSection({ onAnalysisComplete }) {
                       <div className="absolute top-2 right-2 z-10 bg-green-400 rounded-full w-6 h-6 flex items-center justify-center">
                         <span className="text-white font-bold">✓</span>
                       </div>
+                      {loadingImages.good && <ImageSkeleton type="good" />}
                       <Image
                         src={instructionsList[currentInstructionIndex].goodImg}
                         alt={instructionsList[currentInstructionIndex].goodAlt}
                         fill
-                        className="object-cover"
+                        loading="eager"
+                        className={`object-cover ${loadingImages.good ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
+                        onLoad={() => setLoadingImages(prev => ({ ...prev, good: false }))}
+                        priority={currentInstructionIndex === 0}
                       />
                       <div className="absolute bottom-0 left-0 right-0 bg-green-400 text-white text-xs px-2 py-0.5 text-center">
                         À faire
@@ -690,11 +786,15 @@ export default function UploadSection({ onAnalysisComplete }) {
                       <div className="absolute top-2 right-2 z-10 bg-red-400 rounded-full w-6 h-6 flex items-center justify-center">
                         <span className="text-white font-bold">✗</span>
                       </div>
+                      {loadingImages.bad && <ImageSkeleton type="bad" />}
                       <Image
                         src={instructionsList[currentInstructionIndex].badImg}
                         alt={instructionsList[currentInstructionIndex].badAlt}
                         fill
-                        className="object-cover"
+                        loading="eager"
+                        className={`object-cover ${loadingImages.bad ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
+                        onLoad={() => setLoadingImages(prev => ({ ...prev, bad: false }))}
+                        priority={currentInstructionIndex === 0}
                       />
                       <div className="absolute bottom-0 left-0 right-0 bg-red-400 text-white text-xs px-2 py-0.5 text-center">
                         À éviter
