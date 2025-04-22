@@ -14,6 +14,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { getBrandColors } from "@/lib/brandConfig";
+import TermsAndConditions from "@/components/terms-and-conditions";
+import InstructionsModal from "@/components/instructions-modal";
 
 const API_URL =
   process.env.NODE_ENV === "production"
@@ -34,6 +36,10 @@ export default function UploadSection({ onAnalysisComplete }) {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [pendingUpload, setPendingUpload] = useState(null);
   const [loadingImages, setLoadingImages] = useState({ good: true, bad: true });
+  const [isFaceScanning, setIsFaceScanning] = useState(false);
+  const [faceScanStatus, setFaceScanStatus] = useState(null);
+  const [scanSessionFolder, setScanSessionFolder] = useState(null);
+  const [statusPollingInterval, setStatusPollingInterval] = useState(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -336,7 +342,44 @@ export default function UploadSection({ onAnalysisComplete }) {
     fileInputRef.current?.click();
   };
 
-  const startCamera = async () => {
+  // Add status polling function
+  const pollFaceScanStatus = async () => {
+    try {
+      const response = await fetch(`${API_URL}/face_scan_status`);
+      const data = await response.json();
+      setFaceScanStatus(data);
+
+      if (data.completed) {
+        setScanSessionFolder(data.session_folder);
+        clearInterval(statusPollingInterval);
+        setStatusPollingInterval(null);
+
+        // Handle the result once scan is complete
+        if (data.session_folder) {
+          setIsFaceScanning(false);
+          stopCamera();
+
+          const sessionFolderName = data.session_folder.split(/[\/\\]/).pop();
+          const finalImageUrl = `${API_URL}/uploads/${sessionFolderName}/center.jpg`;
+          setPreviewUrl(finalImageUrl);
+          setImage(finalImageUrl);
+        }
+      }
+    } catch (error) {
+      console.error("Error polling face scan status:", error);
+    }
+  };
+
+  // Throttle polling to every 2 seconds
+  useEffect(() => {
+    if (isFaceScanning) {
+      const intervalId = setInterval(pollFaceScanStatus, 2000); // Poll every 2 seconds
+      setStatusPollingInterval(intervalId);
+      return () => clearInterval(intervalId);
+    }
+  }, [isFaceScanning]);
+
+  const startCamera = async (mode = 'normal') => {
     try {
       // Check if terms are accepted before starting camera
       if (!termsAccepted) {
@@ -345,29 +388,54 @@ export default function UploadSection({ onAnalysisComplete }) {
       }
 
       setShowCamera(true);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" },
-      });
-      streamRef.current = stream;
+      
+      if (mode === 'scan') {
+        setIsFaceScanning(true);
+        // Reset face scan status
+        setFaceScanStatus({
+          snapshots_taken: { center: false, right: false, left: false },
+          current_angle: "center",
+          completed: false
+        });
+        // Start status polling
+        const intervalId = setInterval(pollFaceScanStatus, 1000);
+        setStatusPollingInterval(intervalId);
+        
+        // For scan mode, we don't need to access the camera directly as
+        // the video element will display the stream from the /face_scan endpoint
+      } else {
+        // Original camera behavior
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+        });
+        streamRef.current = stream;
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play();
+        }
       }
     } catch (err) {
       console.error("Error accessing camera:", err);
       setError("Unable to access camera. Please check permissions.");
       setShowCamera(false);
+      setIsFaceScanning(false);
     }
   };
 
   const stopCamera = () => {
+    if (statusPollingInterval) {
+      clearInterval(statusPollingInterval);
+      setStatusPollingInterval(null);
+    }
     if (streamRef.current) {
       const tracks = streamRef.current.getTracks();
       tracks.forEach((track) => track.stop());
       streamRef.current = null;
     }
     setShowCamera(false);
+    setIsFaceScanning(false);
+    setFaceScanStatus(null);
   };
 
   const capturePhoto = () => {
@@ -422,296 +490,88 @@ export default function UploadSection({ onAnalysisComplete }) {
     </svg>
   );
 
-  const TermsAndConditions = () => (
-    <div className="fixed inset-0 bg-black/50 bg-opacity-50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl p-6 max-w-3xl w-full shadow-lg relative max-h-[80vh] overflow-y-auto">
-        <button
-          onClick={rejectTerms}
-          className="absolute right-4 top-4 text-gray-500 hover:text-gray-800"
-          aria-label="Fermer"
-        >
-          <X size={20} />
-        </button>
-        <h3
-          className="text-2xl font-bold mb-6 text-center"
-          style={{ color: brandColors.primary }}
-        >
-          Conditions d'Utilisation et Politique de Confidentialité
-        </h3>
+  // Enhance the CameraView component to better handle face scanning
+  const CameraView = () => {
+    const getAngleInstructions = () => {
+      if (!faceScanStatus?.current_angle) return '';
+      
+      switch (faceScanStatus.current_angle) {
+        case 'center':
+          return 'Regardez droit vers la caméra';
+        case 'left':
+          return 'Tournez légèrement votre tête vers la gauche';
+        case 'right':
+          return 'Tournez légèrement votre tête vers la droite';
+        default:
+          return 'Suivez les instructions à l\'écran';
+      }
+    };
 
-        <div className="prose prose-sm max-w-none mb-8 text-gray-700 px-2">
-          <p className="font-medium text-base mb-6 text-center">
-            Veuillez lire attentivement ces conditions avant d'utiliser notre
-            service.
-          </p>
+    const getCompletedSnapshots = () => {
+      if (!faceScanStatus?.snapshots_taken) return 0;
+      return Object.values(faceScanStatus.snapshots_taken).filter(Boolean).length;
+    };
 
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            1. ACCEPTATION DES CONDITIONS
-          </h4>
-          <p className="mb-6">
-            En utilisant notre service d'analyse de peau par intelligence
-            artificielle, vous acceptez d'être lié par les présentes Conditions
-            d'Utilisation. Si vous n'acceptez pas ces conditions, veuillez ne
-            pas utiliser notre service.
-          </p>
-
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            2. LIMITATION DE RESPONSABILITÉ
-          </h4>
-          <p className="mb-3">Notre service d'analyse de peau:</p>
-          <ul className="mb-4 space-y-2 pl-6">
-            <li>
-              <strong>N'est pas un diagnostic médical</strong> et ne remplace en
-              aucun cas la consultation d'un professionnel de santé qualifié.
-            </li>
-            <li>
-              <strong>Peut comporter des erreurs ou des imprécisions</strong>{" "}
-              dans l'analyse et les recommandations.
-            </li>
-            <li>
-              <strong>Est fourni "tel quel"</strong> sans garantie d'aucune
-              sorte, expresse ou implicite.
-            </li>
-          </ul>
-          <p className="mb-6">
-            Nous ne saurions être tenus responsables des décisions prises sur la
-            base des résultats fournis par notre service.
-          </p>
-
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            3. PROPRIÉTÉ INTELLECTUELLE
-          </h4>
-          <p className="mb-6">
-            Tout le contenu généré par notre service, y compris les analyses et
-            recommandations, est protégé par des droits de propriété
-            intellectuelle et ne peut être reproduit sans notre autorisation
-            expresse.
-          </p>
-
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            4. COLLECTE ET UTILISATION DES DONNÉES
-          </h4>
-          <p className="mb-3">
-            Lorsque vous téléchargez une image de votre visage ou de votre peau,
-            vous acceptez que cette image soit:
-          </p>
-          <ul className="mb-6 space-y-2 pl-6">
-            <li>
-              Sauvegardée sur nos serveurs pour des fins d'analyse et
-              d'amélioration de notre modèle d'intelligence artificielle.
-            </li>
-            <li>
-              Analysée par notre système automatisé pour identifier les
-              problèmes de peau potentiels.
-            </li>
-            <li>
-              Utilisée de manière anonymisée pour améliorer la précision de nos
-              algorithmes et former nos systèmes.
-            </li>
-            <li>
-              Conservée pour une durée maximale de 12 mois, après quoi elle sera
-              automatiquement supprimée de nos serveurs.
-            </li>
-          </ul>
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            5. CONFIDENTIALITÉ ET SÉCURITÉ
-          </h4>
-          <p className="mb-6">
-            Nous prenons la sécurité de vos données très au sérieux. Vos images
-            sont stockées sur des serveurs sécurisés et ne sont accessibles qu'à
-            notre personnel autorisé à des fins de maintenance et d'amélioration
-            du service.
-          </p>
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            6. MODIFICATIONS DES CONDITIONS
-          </h4>
-          <p className="mb-3">
-            Nous nous réservons le droit de modifier ces conditions à tout
-            moment, sans préavis et à notre seule discrétion. Les modifications
-            entrent en vigueur dès leur publication sur notre site et
-            s'appliquent à toutes les activités effectuées après la date de
-            publication.
-          </p>
-          <p className="mb-3">
-            Il est de votre responsabilité de consulter régulièrement nos
-            conditions d'utilisation pour prendre connaissance des
-            modifications. Votre utilisation continue de notre service après la
-            publication des modifications constitue votre acceptation de ces
-            modifications.
-          </p>
-          <p className="mb-6">
-            Dans certains cas, nous pouvons vous informer des modifications
-            importantes par e-mail ou par une notification sur notre plateforme,
-            mais nous ne sommes pas tenus de le faire. Si vous n'acceptez pas
-            les nouvelles conditions, vous devez cesser d'utiliser notre
-            service. Toute utilisation du service après la modification des
-            conditions sera soumise aux conditions modifiées.
-          </p>
-
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            7. UTILISATEURS MINEURS
-          </h4>
-          <p className="mb-3">
-            Si vous avez moins de 18 ans, vous devez obtenir le consentement
-            d'un parent ou tuteur légal avant d'utiliser notre service. Notre
-            service n'est pas destiné aux personnes âgées de moins de 13 ans,
-            conformément aux dispositions du Règlement Général sur la Protection
-            des Données (RGPD) et autres législations applicables.
-          </p>
-          <p className="mb-3">
-            Les parents et tuteurs légaux sont responsables de la supervision
-            des activités des mineurs sur notre plateforme. Ils doivent
-            s'assurer que les mineurs comprennent les implications de l'analyse
-            de la peau et du partage de leurs images.
-          </p>
-          <p className="mb-6">
-            Nous nous réservons le droit de demander une vérification de l'âge à
-            tout moment et de suspendre ou résilier l'accès au service si nous
-            avons des raisons de croire qu'un utilisateur n'a pas l'âge requis
-            ou n'a pas obtenu le consentement parental nécessaire. Si vous êtes
-            parent ou tuteur légal et découvrez qu'un mineur sous votre
-            responsabilité utilise notre service sans votre consentement,
-            veuillez nous contacter immédiatement.
-          </p>
-
-          <h4
-            className="text-lg font-bold mt-8 mb-4 pb-2 border-b-2"
-            style={{
-              borderColor: `${brandColors.primary}40`,
-              color: brandColors.secondary,
-            }}
-          >
-            8. CONTACT
-          </h4>
-          <p className="mb-8">
-            Pour toute question concernant ces conditions ou pour exercer vos
-            droits relatifs à vos données, veuillez nous contacter à l'adresse
-            glamflowskincare@gmail.com.
-          </p>
-
-          <div
-            className="mt-10 mb-6 p-4 bg-gray-50 border-l-4 rounded-md text-center"
-            style={{ borderColor: brandColors.primary }}
-          >
-            <p className="font-medium text-base">
-              En cliquant sur "J'accepte", vous confirmez avoir lu, compris et
-              accepté l'ensemble de ces conditions.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-4 mt-8 px-4">
-          <Button
-            onClick={rejectTerms}
-            className="flex-1 py-3"
-            variant="outline"
-            type="button" // Explicitly set button type
-          >
-            Je refuse
-          </Button>
-          <Button
-            onClick={acceptTerms}
-            className="flex-1 py-3 text-base font-medium"
-            style={{ backgroundColor: brandColors.primary }}
-            type="button" // Explicitly set button type
-          >
-            J'accepte
-          </Button>
-        </div>
+    return (
+      <div className="relative w-full max-w-[250px] h-[250px] sm:w-64 sm:h-64 mb-6 rounded-lg overflow-hidden">
+        {isFaceScanning ? (
+          <>
+            <img
+              src={`${API_URL}/face_scan`}
+              alt="Face Scan"
+              className="w-full h-full object-cover"
+            />
+            {faceScanStatus && (
+              <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white p-2 text-center">
+                <p className="font-medium mb-1">{getAngleInstructions()}</p>
+                <div className="flex justify-center items-center space-x-2">
+                  <div className="flex space-x-1">
+                    {['center', 'right', 'left'].map((angle) => (
+                      <div 
+                        key={angle}
+                        className={`w-3 h-3 rounded-full ${
+                          faceScanStatus.snapshots_taken[angle] 
+                            ? 'bg-green-400' 
+                            : faceScanStatus.current_angle === angle 
+                              ? 'bg-yellow-400 animate-pulse' 
+                              : 'bg-gray-400'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-sm">
+                    {getCompletedSnapshots()}/3 photos
+                  </p>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <video
+              ref={videoRef}
+              className="w-full h-full object-cover"
+              autoPlay
+              playsInline
+              muted
+            />
+            <FaceGuide />
+            <canvas ref={canvasRef} className="hidden" />
+            <div className="absolute bottom-3 left-0 right-0 flex justify-center">
+              <Button
+                onClick={capturePhoto}
+                className="rounded-full w-12 h-12 flex items-center justify-center"
+                style={{
+                  backgroundColor: brandColors.primary,
+                }}
+              >
+                <Camera className="h-6 w-6" />
+              </Button>
+            </div>
+          </>
+        )}
       </div>
-    </div>
-  );
-
-  const analyzeImage = async () => {
-    if (!selectedImage && !previewUrl) {
-      setError("Veuillez d'abord sélectionner une image");
-      return;
-    }
-
-    setIsAnalyzing(true);
-    setError(null);
-
-    try {
-      const formData = new FormData();
-      formData.append("file", selectedImage);
-
-      const response = await fetch(`${API_URL}/predict`, {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (response.status === 400 && data.error) {
-          throw new Error(data.error);
-        }
-        throw new Error("Server responded with an error");
-      }
-
-      // Adapter la structure des données pour le nouveau backend YOLO
-      if (!data.success) {
-        throw new Error(data.message || "Erreur lors de l'analyse de l'image");
-      }
-
-      // Passer directement les données du backend au composant de résultats
-      // et transmettre l'URL de l'image originale pour l'annotation
-      onAnalysisComplete(data, previewUrl);
-
-      document
-        .getElementById("results")
-        ?.scrollIntoView({ behavior: "smooth" });
-    } catch (err) {
-      console.error("Error analyzing image:", err);
-      setError(
-        err.message ||
-          "Erreur lors de l'analyse de l'image. Veuillez réessayer."
-      );
-    } finally {
-      setIsAnalyzing(false);
-    }
+    );
   };
 
   return (
@@ -746,130 +606,21 @@ export default function UploadSection({ onAnalysisComplete }) {
       </div>
 
       {showInstructions && (
-        <div className="fixed inset-0 bg-black/50 bg-opacity-50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl p-6 max-w-md w-full shadow-lg relative">
-            <button
-              onClick={toggleInstructions}
-              className="absolute right-4 top-4 text-gray-500 hover:text-gray-800"
-              aria-label="Fermer"
-            >
-              <X size={20} />
-            </button>
-            <h3
-              className="text-xl font-semibold mb-4"
-              style={{ color: brandColors.primary }}
-            >
-              Instructions pour la photo ({currentInstructionIndex + 1}/
-              {instructionsList.length})
-            </h3>
-
-            <div className="h-full mb-6">
-              <div className="mb-6">
-                <div className="flex items-start mb-3">
-                  <span className="text-lg font-medium">
-                    {instructionsList[currentInstructionIndex].text}
-                  </span>
-                </div>
-
-                <div className="flex gap-4 mt-4">
-                  <div className="flex-1">
-                    <div className="relative h-36 w-full border border-green-100 rounded-md overflow-hidden">
-                      <div className="absolute top-2 right-2 z-10 bg-green-400 rounded-full w-6 h-6 flex items-center justify-center">
-                        <span className="text-white font-bold">✓</span>
-                      </div>
-                      {loadingImages.good && <ImageSkeleton type="good" />}
-                      <Image
-                        src={instructionsList[currentInstructionIndex].goodImg}
-                        alt={instructionsList[currentInstructionIndex].goodAlt}
-                        fill
-                        loading="eager"
-                        className={`object-cover ${loadingImages.good ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
-                        onLoad={() => setLoadingImages(prev => ({ ...prev, good: false }))}
-                        priority={currentInstructionIndex === 0}
-                      />
-                      <div className="absolute bottom-0 left-0 right-0 bg-green-400 text-white text-xs px-2 py-0.5 text-center">
-                        À faire
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex-1">
-                    <div className="relative h-36 w-full border border-red-100 rounded-md overflow-hidden">
-                      <div className="absolute top-2 right-2 z-10 bg-red-400 rounded-full w-6 h-6 flex items-center justify-center">
-                        <span className="text-white font-bold">✗</span>
-                      </div>
-                      {loadingImages.bad && <ImageSkeleton type="bad" />}
-                      <Image
-                        src={instructionsList[currentInstructionIndex].badImg}
-                        alt={instructionsList[currentInstructionIndex].badAlt}
-                        fill
-                        loading="eager"
-                        className={`object-cover ${loadingImages.bad ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
-                        onLoad={() => setLoadingImages(prev => ({ ...prev, bad: false }))}
-                        priority={currentInstructionIndex === 0}
-                      />
-                      <div className="absolute bottom-0 left-0 right-0 bg-red-400 text-white text-xs px-2 py-0.5 text-center">
-                        À éviter
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-center space-x-1 mb-6">
-              {instructionsList.map((_, index) => (
-                <div
-                  key={index}
-                  className={`h-2 rounded-full transition-all ${
-                    index === currentInstructionIndex
-                      ? "w-6 bg-blue-500"
-                      : "w-2 bg-gray-300"
-                  }`}
-                  style={{
-                    backgroundColor:
-                      index === currentInstructionIndex
-                        ? brandColors.primary
-                        : "#e5e7eb",
-                  }}
-                />
-              ))}
-            </div>
-
-            <div className="flex gap-4">
-              <Button
-                onClick={goToPreviousInstruction}
-                className="flex-1"
-                variant="outline"
-                disabled={currentInstructionIndex === 0}
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Précédent
-              </Button>
-
-              {currentInstructionIndex < instructionsList.length - 1 ? (
-                <Button
-                  onClick={goToNextInstruction}
-                  className="flex-1"
-                  style={{ backgroundColor: brandColors.primary }}
-                >
-                  Suivant
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              ) : (
-                <Button
-                  onClick={toggleInstructions}
-                  className="flex-1"
-                  style={{ backgroundColor: brandColors.primary }}
-                >
-                  Compris !
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
+        <InstructionsModal
+          instructionsList={instructionsList}
+          currentInstructionIndex={currentInstructionIndex}
+          setCurrentInstructionIndex={setCurrentInstructionIndex}
+          toggleInstructions={toggleInstructions}
+          brandColors={brandColors}
+        />
       )}
 
-      {showTerms && <TermsAndConditions />}
+      {showTerms && (
+        <TermsAndConditions
+          acceptTerms={acceptTerms}
+          rejectTerms={rejectTerms}
+        />
+      )}
 
       <div className="flex flex-col items-center">
         {image ? (
@@ -882,28 +633,7 @@ export default function UploadSection({ onAnalysisComplete }) {
             />
           </div>
         ) : showCamera ? (
-          <div className="relative w-full max-w-[250px] h-[250px] sm:w-64 sm:h-64 mb-6 rounded-lg overflow-hidden">
-            <video
-              ref={videoRef}
-              className="w-full h-full object-cover"
-              autoPlay
-              playsInline
-              muted
-            />
-            <FaceGuide />
-            <canvas ref={canvasRef} className="hidden" />
-            <div className="absolute bottom-3 left-0 right-0 flex justify-center">
-              <Button
-                onClick={capturePhoto}
-                className="rounded-full w-12 h-12 flex items-center justify-center"
-                style={{
-                  backgroundColor: brandColors.primary,
-                }}
-              >
-                <Camera className="h-6 w-6" />
-              </Button>
-            </div>
-          </div>
+          <CameraView />
         ) : (
           <div
             ref={dropZoneRef}
@@ -985,36 +715,50 @@ export default function UploadSection({ onAnalysisComplete }) {
             </>
           ) : (
             <>
-              <Button
-                onClick={startCamera}
-                className="flex-1"
-                variant="outline"
-                style={{
-                  borderColor: brandColors.secondary,
-                  color: brandColors.secondary,
-                }}
-              >
-                <Camera className="mr-2 h-4 w-4" />
-                Prendre une photo
-              </Button>
-              <Button
-                onClick={handleOpenFileDialog}
-                className="flex-1 text-gray-800 hover:text-gray-500"
-                style={{
-                  backgroundColor: brandColors.primary,
-                }}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                Importer une photo
-              </Button>
-              <input
-                ref={fileInputRef}
-                id="image-upload"
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="sr-only"
-              />
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full max-w-md">
+                <Button
+                  onClick={() => startCamera('scan')}
+                  className="flex-1"
+                  variant="outline"
+                  style={{
+                    borderColor: brandColors.secondary,
+                    color: brandColors.secondary,
+                  }}
+                >
+                  <Camera className="mr-2 h-4 w-4" />
+                  Scan du visage
+                </Button>
+                <Button
+                  onClick={() => startCamera('normal')}
+                  className="flex-1"
+                  variant="outline"
+                  style={{
+                    borderColor: brandColors.secondary,
+                    color: brandColors.secondary,
+                  }}
+                >
+                  <Camera className="mr-2 h-4 w-4" />
+                  Photo simple
+                </Button>
+                <Button
+                  onClick={handleOpenFileDialog}
+                  className="flex-1 text-gray-800 hover:text-gray-500"
+                  style={{
+                    backgroundColor: brandColors.primary,
+                  }}
+                >
+                  <Upload className="mr-2 h-4 w-4" />
+                  Importer
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  id="image-upload"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="sr-only"
+                />
+              </div>
             </>
           )}
         </div>
