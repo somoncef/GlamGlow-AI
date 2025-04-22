@@ -804,24 +804,14 @@ export default function UploadSection({ onAnalysisComplete }) {
                       className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg overflow-hidden"
                       style={{ borderColor: brandColors.secondary }}
                     >                      <div 
-                        className={`p-3 ${
-                          isFaceScanning && faceScanStatus?.current_angle 
-                            ? 'bg-gray-50 opacity-50 cursor-not-allowed' 
-                            : 'hover:bg-gray-50 cursor-pointer'
-                        } flex items-center justify-between border-b`}
-                        onClick={() => {
-                          if (!isFaceScanning || !faceScanStatus?.current_angle) {
-                            startCamera('scan');
-                            setShowCameraDropdown(false);
-                          }
-                        }}
+                        className="p-3 bg-gray-50 opacity-70 cursor-not-allowed flex items-center justify-between border-b"
                       >
                         <div className="flex flex-col">
                           <span className="font-medium">Smart Scan</span>
                           <span className="text-xs text-gray-500 mt-0.5">Analyse complète en 3 angles</span>
                         </div>
-                        <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full whitespace-nowrap ml-2">
-                          {isFaceScanning && faceScanStatus?.current_angle ? 'En cours' : 'Recommandé'}
+                        <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full whitespace-nowrap ml-2">
+                          Bientôt disponible
                         </span>
                       </div>
                       <div 
