@@ -28,6 +28,7 @@ export default function UploadSection({ onAnalysisComplete }) {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [showCameraDropdown, setShowCameraDropdown] = useState(false);
   const [error, setError] = useState(null);
   const [showInstructions, setShowInstructions] = useState(false);
   const [currentInstructionIndex, setCurrentInstructionIndex] = useState(0);
@@ -37,6 +38,7 @@ export default function UploadSection({ onAnalysisComplete }) {
   const [pendingUpload, setPendingUpload] = useState(null);
   const [loadingImages, setLoadingImages] = useState({ good: true, bad: true });
   const [isFaceScanning, setIsFaceScanning] = useState(false);
+  const [isSmartScanActive, setIsSmartScanActive] = useState(false);
   const [faceScanStatus, setFaceScanStatus] = useState(null);
   const [scanSessionFolder, setScanSessionFolder] = useState(null);
   const [statusPollingInterval, setStatusPollingInterval] = useState(null);
@@ -82,41 +84,6 @@ export default function UploadSection({ onAnalysisComplete }) {
       </div>
     );
   };
-
-  // Add shimmer effect CSS
-  useEffect(() => {
-    // Add the shimmer effect styles if they don't already exist
-    if (!document.getElementById('shimmer-style')) {
-      const style = document.createElement('style');
-      style.id = 'shimmer-style';
-      style.innerHTML = `
-        @keyframes shimmer {
-          0% {
-            transform: translateX(-100%);
-          }
-          100% {
-            transform: translateX(100%);
-          }
-        }
-        .shimmer-effect {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0) 0%,
-            rgba(255, 255, 255, 0.5) 50%,
-            rgba(255, 255, 255, 0) 100%
-          );
-          animation: shimmer 1.5s infinite;
-        }
-      `;
-      document.head.appendChild(style);
-    }
-  }, []);
-
   // Reset loading states when changing instruction
   useEffect(() => {
     if (showInstructions) {
@@ -252,7 +219,6 @@ export default function UploadSection({ onAnalysisComplete }) {
 
     processFile(file);
   };
-
   const processFile = (file) => {
     if (!file) return;
 
@@ -269,7 +235,8 @@ export default function UploadSection({ onAnalysisComplete }) {
     setImage(fileUrl);
     setError(null);
 
-    if (showCamera) {
+    // Ensure all camera and scanning states are cleaned up
+    if (showCamera || isFaceScanning || isSmartScanActive) {
       stopCamera();
     }
   };
@@ -368,18 +335,56 @@ export default function UploadSection({ onAnalysisComplete }) {
     } catch (error) {
       console.error("Error polling face scan status:", error);
     }
-  };
-
-  // Throttle polling to every 2 seconds
+  };  // Only poll when smart scan is actively running
   useEffect(() => {
-    if (isFaceScanning) {
-      const intervalId = setInterval(pollFaceScanStatus, 2000); // Poll every 2 seconds
+    if (isSmartScanActive) {
+      const intervalId = setInterval(pollFaceScanStatus, 2000);
       setStatusPollingInterval(intervalId);
-      return () => clearInterval(intervalId);
+      return () => {
+        clearInterval(intervalId);
+        setStatusPollingInterval(null);
+      };
     }
-  }, [isFaceScanning]);
+    return () => {
+      if (statusPollingInterval) {
+        clearInterval(statusPollingInterval);
+        setStatusPollingInterval(null);
+      }
+    };
+  }, [isSmartScanActive]);
 
-  const startCamera = async (mode = 'normal') => {
+  const analyzeImage = async () => {
+    if (!selectedImage) {
+      setError("Veuillez sélectionner une image avant de lancer l'analyse.");
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", selectedImage);
+
+      const response = await fetch(`${API_URL}/predict`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erreur lors de l'analyse de l'image.");
+      }
+
+      const result = await response.json();
+      onAnalysisComplete(result, previewUrl);
+    } catch (err) {
+      console.error("Error analyzing image:", err);
+      setError(err.message || "Une erreur s'est produite lors de l'analyse de l'image.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };  const startCamera = async (mode = 'normal') => {
     try {
       // Check if terms are accepted before starting camera
       if (!termsAccepted) {
@@ -387,23 +392,77 @@ export default function UploadSection({ onAnalysisComplete }) {
         return;
       }
 
-      setShowCamera(true);
-      
-      if (mode === 'scan') {
+      // Always stop current mode first
+      if (isFaceScanning || isSmartScanActive) {
+        try {
+          await fetch(`${API_URL}/stop_camera`, { method: 'POST' });
+        } catch (error) {
+          console.error('Error stopping camera on server:', error);
+        }
+      }
+
+      // Stop current camera stream if it exists
+      if (streamRef.current) {
+        const tracks = streamRef.current.getTracks();
+        tracks.forEach(track => track.stop());
+        streamRef.current = null;
+      }
+
+      // Clear any existing intervals
+      if (statusPollingInterval) {
+        clearInterval(statusPollingInterval);
+        setStatusPollingInterval(null);
+      }
+
+      // Reset states before starting new mode
+      setIsFaceScanning(false);
+      setIsSmartScanActive(false);
+      setFaceScanStatus(null);
+      setShowCamera(true);      if (mode === 'scan') {
+        // First clean up any existing state
         setIsFaceScanning(true);
+        setIsSmartScanActive(true);
         // Reset face scan status
         setFaceScanStatus({
           snapshots_taken: { center: false, right: false, left: false },
           current_angle: "center",
           completed: false
         });
-        // Start status polling
-        const intervalId = setInterval(pollFaceScanStatus, 1000);
-        setStatusPollingInterval(intervalId);
         
-        // For scan mode, we don't need to access the camera directly as
-        // the video element will display the stream from the /face_scan endpoint
-      } else {
+        // Clear video source before switching to face scan stream
+        if (videoRef.current) {
+          videoRef.current.srcObject = null;
+        }
+
+        // Initialize a new smart scan session
+        try {
+          const response = await fetch(`${API_URL}/face_scan`, { method: 'GET' });
+          if (!response.ok) {
+            throw new Error('Failed to initialize face scan');
+          }
+        } catch (error) {
+          console.error('Error initializing face scan:', error);
+          setError("Erreur lors de l'initialisation du scan");
+          setIsFaceScanning(false);
+          setIsSmartScanActive(false);
+          return;
+        }} else {        // First ensure face scanning is completely stopped
+        if (isFaceScanning) {
+          try {
+            await fetch(`${API_URL}/stop_camera`, {
+              method: 'POST'
+            });
+          } catch (error) {
+            console.error('Error stopping camera on server:', error);
+          }
+          // Clear the polling immediately when switching modes
+          if (statusPollingInterval) {
+            clearInterval(statusPollingInterval);
+            setStatusPollingInterval(null);
+          }
+          setFaceScanStatus(null);
+        }
+        setIsFaceScanning(false);
         // Original camera behavior
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user" },
@@ -412,7 +471,7 @@ export default function UploadSection({ onAnalysisComplete }) {
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.play();
+          await videoRef.current.play();
         }
       }
     } catch (err) {
@@ -421,20 +480,33 @@ export default function UploadSection({ onAnalysisComplete }) {
       setShowCamera(false);
       setIsFaceScanning(false);
     }
-  };
-
-  const stopCamera = () => {
+  };  const stopCamera = async () => {
     if (statusPollingInterval) {
       clearInterval(statusPollingInterval);
       setStatusPollingInterval(null);
     }
+    
+    // If we're in face scanning mode, call the stop_camera endpoint
+    if (isFaceScanning || isSmartScanActive) {
+      try {
+        await fetch(`${API_URL}/stop_camera`, {
+          method: 'POST'
+        });
+      } catch (error) {
+        console.error('Error stopping camera on server:', error);
+      }
+    }
+    
+    // Stop local camera stream if it exists
     if (streamRef.current) {
       const tracks = streamRef.current.getTracks();
       tracks.forEach((track) => track.stop());
       streamRef.current = null;
     }
+    
     setShowCamera(false);
     setIsFaceScanning(false);
+    setIsSmartScanActive(false);
     setFaceScanStatus(null);
   };
 
@@ -557,13 +629,12 @@ export default function UploadSection({ onAnalysisComplete }) {
             />
             <FaceGuide />
             <canvas ref={canvasRef} className="hidden" />
-            <div className="absolute bottom-3 left-0 right-0 flex justify-center">
+            <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-4">
+              
               <Button
                 onClick={capturePhoto}
                 className="rounded-full w-12 h-12 flex items-center justify-center"
-                style={{
-                  backgroundColor: brandColors.primary,
-                }}
+                style={{ backgroundColor: brandColors.primary }}
               >
                 <Camera className="h-6 w-6" />
               </Button>
@@ -714,32 +785,67 @@ export default function UploadSection({ onAnalysisComplete }) {
               </Button>
             </>
           ) : (
-            <>
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full max-w-md">
-                <Button
-                  onClick={() => startCamera('scan')}
-                  className="flex-1"
-                  variant="outline"
-                  style={{
-                    borderColor: brandColors.secondary,
-                    color: brandColors.secondary,
-                  }}
-                >
-                  <Camera className="mr-2 h-4 w-4" />
-                  Scan du visage
-                </Button>
-                <Button
-                  onClick={() => startCamera('normal')}
-                  className="flex-1"
-                  variant="outline"
-                  style={{
-                    borderColor: brandColors.secondary,
-                    color: brandColors.secondary,
-                  }}
-                >
-                  <Camera className="mr-2 h-4 w-4" />
-                  Photo simple
-                </Button>
+            <>              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full max-w-md">
+                <div className="camera-dropdown relative flex-1">
+                  <Button
+                    onClick={() => setShowCameraDropdown(!showCameraDropdown)}
+                    className="flex-1 w-full"
+                    variant="outline"
+                    style={{
+                      borderColor: brandColors.secondary,
+                      color: brandColors.secondary,
+                    }}
+                  >
+                    <Camera className="mr-2 h-4 w-4" />
+                    Prendre une photo
+                  </Button>
+                  {showCameraDropdown && (
+                    <div 
+                      className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg overflow-hidden"
+                      style={{ borderColor: brandColors.secondary }}
+                    >                      <div 
+                        className={`p-3 ${
+                          isFaceScanning && faceScanStatus?.current_angle 
+                            ? 'bg-gray-50 opacity-50 cursor-not-allowed' 
+                            : 'hover:bg-gray-50 cursor-pointer'
+                        } flex items-center justify-between border-b`}
+                        onClick={() => {
+                          if (!isFaceScanning || !faceScanStatus?.current_angle) {
+                            startCamera('scan');
+                            setShowCameraDropdown(false);
+                          }
+                        }}
+                      >
+                        <div className="flex flex-col">
+                          <span className="font-medium">Smart Scan</span>
+                          <span className="text-xs text-gray-500 mt-0.5">Analyse complète en 3 angles</span>
+                        </div>
+                        <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full whitespace-nowrap ml-2">
+                          {isFaceScanning && faceScanStatus?.current_angle ? 'En cours' : 'Recommandé'}
+                        </span>
+                      </div>
+                      <div 
+                        className={`p-3 ${
+                          showCamera && !isFaceScanning 
+                            ? 'bg-gray-50 opacity-50 cursor-not-allowed' 
+                            : 'hover:bg-gray-50 cursor-pointer'
+                        } flex flex-col`}
+                        onClick={() => {
+                          if (!showCamera || isFaceScanning) {
+                            startCamera('normal');
+                            setShowCameraDropdown(false);
+                          }
+                        }}
+                      >
+                        <span className="font-medium">Photo simple</span>
+                        <span className="text-xs text-gray-500 mt-0.5">Une seule photo de face</span>
+                        {showCamera && !isFaceScanning && (
+                          <span className="text-xs text-blue-600 mt-1">Mode actuel</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <Button
                   onClick={handleOpenFileDialog}
                   className="flex-1 text-gray-800 hover:text-gray-500"

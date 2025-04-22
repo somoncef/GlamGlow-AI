@@ -60,6 +60,7 @@ export default function ResultsSection({ results, imageUrl }) {
   const brandColors = getBrandColors();
 
   useEffect(() => {
+    console.log("imageUrl in results-section:", imageUrl);
     console.log("Results in results-section:", results);
     if (results?.detections && imageUrl) {
       // Créer l'image annotée lorsque les détections et l'URL de l'image sont disponibles
