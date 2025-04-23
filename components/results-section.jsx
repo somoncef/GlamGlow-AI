@@ -13,24 +13,27 @@ import { AlertCircle, Sparkles, Check, Download } from "lucide-react";
 import { getBrandColors } from "@/lib/brandConfig";
 import { Button } from "@/components/ui/button";
 
+// // Translation map for skin conditions
+// const classTranslations = {
+//   'acne': 'Acné',
+//   'blackheads': 'Points noirs',
+//   'dark circles': 'Cernes',
+//   'dark spot': 'Tache brune',
+//   'eyebags': 'Poches sous les yeux',
+//   'redness': 'Rougeurs',
+//   'whiteheads': 'Points blancs',
+//   'wrinkles': 'Rides',
+// };
+
 const class_colors = {
-    'Acne': 'rgba(255, 0, 0, 0.7)',          // Red
-    'Acne Scar': 'rgba(128, 0, 0, 0.7)',     // Dark Red
-    'Blackhead': 'rgba(0, 0, 0, 0.7)',       // Black
-    'Dark Circles': 'rgba(75, 0, 130, 0.7)', // Indigo
-    'Dark Spots': 'rgba(139, 69, 19, 0.7)',  // Brown
-    'Enlarged Pores': 'rgba(255, 165, 0, 0.7)', // Orange
-    'Eyebags': 'rgba(128, 0, 128, 0.7)',     // Purple
-    'Freckle': 'rgba(210, 180, 140, 0.7)',   // Tan
-    'Melasma': 'rgba(160, 82, 45, 0.7)',     // Sienna
-    'Nodules': 'rgba(220, 20, 60, 0.7)',     // Crimson
-    'Papules': 'rgba(255, 69, 0, 0.7)',      // Red-Orange
-    'Pustules': 'rgba(255, 140, 0, 0.7)',    // Dark Orange
-    'Skin Redness': 'rgba(255, 192, 203, 0.7)', // Pink
-    'Vascular': 'rgba(176, 48, 96, 0.7)',    // Maroon
-    'Whitehead': 'rgba(245, 245, 245, 0.7)', // White Smoke
-    'Wrinkles': 'rgba(70, 130, 180, 0.7)',   // Steel Blue
-    'Sun Spots': 'rgba(218, 165, 32, 0.7)'   // Goldenrod
+    'Acné': 'rgba(70, 130, 180, 0.7)',         // Steel Blue
+    'Points noirs': 'rgba(0, 0, 0, 0.7)',       // Black
+    'Cernes': 'rgba(75, 0, 130, 0.7)', // Indigo
+    'Tache brune': 'rgba(139, 69, 19, 0.7)',  // Brown
+    'Poches sous les yeux': 'rgba(128, 0, 128, 0.7)',     // Purple
+    'Rougeurs': 'rgba(255, 192, 203, 0.7)', // Pink
+    'Points blancs': 'rgba(245, 245, 245, 0.7)', // White Smoke
+    'Rides': 'rgba(255, 0, 0, 0.7)',    // Red
 }
 
 // Fonction pour obtenir des conseils en fonction des détections
@@ -103,8 +106,7 @@ export default function ResultsSection({ results, imageUrl }) {
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.strokeRect(x1, y1, width, height);
-        
-        // Ajouter le texte avec fond
+          // Ajouter le texte avec fond
         const text = `${className} ${confidence}%`;
         const textWidth = ctx.measureText(text).width;
         
@@ -220,8 +222,7 @@ export default function ResultsSection({ results, imageUrl }) {
     const hasMoreEntries = sortedProbabilities.length > 8;
 
     return (
-      <>
-        {entriesToShow.map(([type, probability]) => (
+      <>        {entriesToShow.map(([type, probability]) => (
           <div key={type} className="space-y-1">            <div className="flex justify-between text-xs sm:text-sm">              <span className="font-medium text-gray-700">{type}</span>
               <span className="text-gray-500">{probability.toFixed(2)}%</span>
             </div>
@@ -281,8 +282,7 @@ export default function ResultsSection({ results, imageUrl }) {
                 <span
                   style={{ color: brandColors.primary }}
                   className="font-bold text-xl"
-                >
-                  {mainCondition.name}
+                >                  {mainCondition.name}
                 </span>{" "}
                 ({mainCondition.confidence.toFixed(2)}%)
               </span>
