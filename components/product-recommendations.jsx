@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ShoppingCart, Loader, Heart, Star, Info, Sparkles, Check, RefreshCw } from "lucide-react";
 import { getBrandColors, getBrandConfig } from "@/lib/brandConfig";
+import { MainTitle } from "./ui/titles";
 
 // Format price function
 const formatPrice = (price) => {
@@ -245,12 +246,7 @@ export default function ProductRecommendations({ conditions, mainCondition }) {
       <Card className="p-4 sm:p-6 bg-white shadow-sm rounded-xl">
         <div className="text-center mb-4">
           <div className="flex items-center justify-center mb-4">
-            <div className="rounded-full p-2 mr-3" style={{ backgroundColor: `${brandColors.primary}20` }}>
-              <Sparkles size={24} style={{ color: brandColors.primary }} />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">
-              Produits <span style={{ color: brandColors.secondary }}>Recommandés</span>
-            </h2>
+            <MainTitle>Produits Recommandée</MainTitle>
           </div>
           <p className="text-gray-600 text-center mb-4 sm:mb-6 max-w-2xl mx-auto text-xs sm:text-sm">
             Basés sur l'analyse de votre peau, nous avons sélectionné ces produits pour répondre à vos principales

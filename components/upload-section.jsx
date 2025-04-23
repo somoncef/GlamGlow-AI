@@ -16,6 +16,7 @@ import {
 import { getBrandColors } from "@/lib/brandConfig";
 import TermsAndConditions from "@/components/terms-and-conditions";
 import InstructionsModal from "@/components/instructions-modal";
+import { MainTitle } from "@/components/ui/titles";
 
 const API_URL =
   process.env.NODE_ENV === "production"
@@ -665,11 +666,10 @@ export default function UploadSection({ onAnalysisComplete }) {
   return (
     <Card className="p-4 sm:p-6 mb-8 md:mb-10 bg-white shadow-sm rounded-xl">
       <div className="text-center mb-4 sm:mb-6 relative">
-        <div className="flex items-center justify-center">
-          {" "}
-          <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-2">
+        <div className="flex items-center justify-center mb-5">
+          <MainTitle>
             Téléchargez Votre Photo
-          </h2>
+          </MainTitle>
           <button
             onClick={toggleInstructions}
             className="ml-2 p-1 rounded-full hover:bg-gray-100 transition-colors"
