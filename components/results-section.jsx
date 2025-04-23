@@ -280,6 +280,60 @@ export default function ResultsSection({ results, imageUrl }) {
 
   const mainCondition = getMainCondition();
 
+  const renderSkinTypeSection = () => {
+    if (!results.skin_type || !results.skin_type_probabilities) {
+      return null;
+    }
+
+    const skinTypes = {
+      'dry': 'Peau sèche',
+      'normal': 'Peau normale',
+      'oily': 'Peau grasse'
+    };
+
+    const skinTypeColor = (percentage) => {
+      if (percentage > 40) return "bg-blue-500";
+      if (percentage > 30) return "bg-teal-500";
+      return "bg-green-500";
+    };
+
+    return (
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">
+          Type de Peau
+          <span className="block text-sm font-normal mt-1">
+            Type principal:{" "}
+            <span
+              style={{ color: brandColors.primary }}
+              className="font-bold text-xl"
+            >
+              {results.skin_type}
+            </span>
+          </span>
+        </h3>
+
+        <div className="space-y-3">
+          {Object.entries(results.skin_type_probabilities).map(([type, probability]) => (
+            <div key={type} className="space-y-1">
+              <div className="flex justify-between text-xs sm:text-sm">
+                <span className="font-medium text-gray-700">
+                  {skinTypes[type] || type}
+                </span>
+                <span className="text-gray-500">{probability.toFixed(2)}%</span>
+              </div>
+              <Progress
+                value={probability}
+                max={100}
+                className="h-2 bg-gray-100"
+                indicatorClassName={skinTypeColor(probability)}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section id="results-section" className="mb-8 md:mb-10">
       <Card className="p-4 sm:p-6 bg-white shadow-sm rounded-xl">
@@ -287,7 +341,8 @@ export default function ResultsSection({ results, imageUrl }) {
           Résultats de Votre Analyse Cutanée
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 sm:mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 sm:mb-8">
+          {renderSkinTypeSection()}
           <div className="space-y-3 sm:space-y-4">
             <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">
               Problèmes de Peau Détectés
