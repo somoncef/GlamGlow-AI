@@ -13,32 +13,19 @@ import { AlertCircle, Sparkles, Check, Download } from "lucide-react";
 import { getBrandColors } from "@/lib/brandConfig";
 import { Button } from "@/components/ui/button";
 
-// // Translation map for skin conditions
-// const classTranslations = {
-//   'acne': 'Acné',
-//   'blackheads': 'Points noirs',
-//   'dark circles': 'Cernes',
-//   'dark spot': 'Tache brune',
-//   'eyebags': 'Poches sous les yeux',
-//   'redness': 'Rougeurs',
-//   'whiteheads': 'Points blancs',
-//   'wrinkles': 'Rides',
-// };
-
 const class_colors = {
-    'Acné': 'rgba(70, 130, 180, 0.7)',         // Steel Blue
-    'Points noirs': 'rgba(0, 0, 0, 0.7)',       // Black
-    'Cernes': 'rgba(75, 0, 130, 0.7)', // Indigo
-    'Tache brune': 'rgba(139, 69, 19, 0.7)',  // Brown
-    'Poches sous les yeux': 'rgba(128, 0, 128, 0.7)',     // Purple
-    'Rougeurs': 'rgba(255, 192, 203, 0.7)', // Pink
-    'Points blancs': 'rgba(245, 245, 245, 0.7)', // White Smoke
-    'Rides': 'rgba(255, 0, 0, 0.7)',    // Red
-}
+  'Acné': 'rgba(70, 130, 180, 0.7)',         // Steel Blue
+  'Points noirs': 'rgba(0, 0, 0, 0.7)',       // Black
+  'Cernes': 'rgba(75, 0, 130, 0.7)', // Indigo
+  'Tache brune': 'rgba(139, 69, 19, 0.7)',  // Brown
+  'Poches sous les yeux': 'rgba(128, 0, 128, 0.7)',     // Purple
+  'Rougeurs': 'rgba(255, 192, 203, 0.7)', // Pink
+  'Points blancs': 'rgba(245, 245, 245, 0.7)', // White Smoke
+  'Rides': 'rgba(255, 0, 0, 0.7)',    // Red
+};
 
 // Fonction pour obtenir des conseils en fonction des détections
 const getSkinAdvice = (detections, aiAnalysis) => {
-  // Si nous avons l'analyse AI directement de la réponse, l'utiliser
   if (aiAnalysis) {
     return {
       interpretation: aiAnalysis.interpretation || "Aucune interprétation disponible",
@@ -46,7 +33,7 @@ const getSkinAdvice = (detections, aiAnalysis) => {
       routine: aiAnalysis.routine || "Aucune routine disponible"
     };
   }
-  // Générer des conseils en fonction de la condition principale
+
   const advice = {
     interpretation: "Aucune interprétation disponible",
     conseils: "Aucun conseil disponible",
@@ -66,14 +53,12 @@ export default function ResultsSection({ results, imageUrl }) {
     console.log("imageUrl in results-section:", imageUrl);
     console.log("Results in results-section:", results);
     if (results?.detections && imageUrl) {
-      // Créer l'image annotée lorsque les détections et l'URL de l'image sont disponibles
       createAnnotatedImage();
     }
   }, [results, imageUrl]);
 
   if (!results) return null;
 
-  // Créer une image avec les boîtes englobantes
   const createAnnotatedImage = () => {
     const image = new Image();
     image.crossOrigin = "Anonymous";
@@ -83,53 +68,46 @@ export default function ResultsSection({ results, imageUrl }) {
       canvas.width = image.width;
       canvas.height = image.height;
       const ctx = canvas.getContext('2d');
-      
-      // Dessiner l'image d'origine
+
       ctx.drawImage(image, 0, 0);
-        // Dessiner les boîtes englobantes
-      results.detections.forEach(detection => {        const [x1, y1, x2, y2] = detection.bbox;
+
+      results.detections.forEach(detection => {
+        const [x1, y1, x2, y2] = detection.bbox;
         const width = x2 - x1;
         const height = y2 - y1;
         const className = detection.class_name;
         const confidence = Math.round(detection.confidence * 100);
-          // Choisir une couleur en fonction de la classe
+
         let color;
         if (class_colors[detection.class_name]) {
-          // Utiliser la couleur définie dans class_colors
           color = class_colors[detection.class_name];
         } else {
-          // Couleur par défaut si aucune couleur n'est définie
-          color = 'rgba(255, 255, 0, 0.7)'; // Jaune par défaut
+          color = 'rgba(255, 255, 0, 0.7)';
         }
-        
-        // Dessiner le rectangle
+
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.strokeRect(x1, y1, width, height);
-          // Ajouter le texte avec fond
+
         const text = `${className} ${confidence}%`;
         const textWidth = ctx.measureText(text).width;
-        
-        // Fond du texte
+
         ctx.fillStyle = color;
         ctx.fillRect(x1, y1 - 20, textWidth + 10, 20);
-        
-        // Texte
+
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '14px Arial';
         ctx.fillText(text, x1 + 5, y1 - 5);
       });
-      
-      // Convertir le canvas en URL de données
+
       const dataUrl = canvas.toDataURL('image/jpeg');
       setAnnotatedImageUrl(dataUrl);
     };
   };
 
-  // Télécharger l'image annotée
   const downloadAnnotatedImage = () => {
     if (!annotatedImageUrl) return;
-    
+
     const link = document.createElement('a');
     link.href = annotatedImageUrl;
     link.download = 'analyse-cutanee.jpg';
@@ -138,7 +116,6 @@ export default function ResultsSection({ results, imageUrl }) {
     document.body.removeChild(link);
   };
 
-  // Préparer les données pour l'affichage
   const prepareDetectionData = () => {
     if (!results.detections || results.detections.length === 0) {
       return {
@@ -147,18 +124,16 @@ export default function ResultsSection({ results, imageUrl }) {
       };
     }
 
-    // Compter les occurrences de chaque condition
     const counts = {};
     const totalDetections = results.detections.length;
 
-    // Count occurrences and store highest confidence for reference
     results.detections.forEach(detection => {
       const className = detection.class_name;
       if (!counts[className]) {
         counts[className] = {
           count: 1,
           confidence: detection.confidence,
-          percentage: 0 // Will be calculated after counting
+          percentage: 0
         };
       } else {
         counts[className].count++;
@@ -168,18 +143,15 @@ export default function ResultsSection({ results, imageUrl }) {
       }
     });
 
-    // Calculate percentages based on occurrence frequency
     Object.keys(counts).forEach(key => {
       counts[key].percentage = (counts[key].count / totalDetections) * 100;
     });
 
-    // Convert to format for display
     const probabilities = Object.entries(counts).reduce((obj, [key, value]) => {
       obj[key] = value.percentage;
       return obj;
     }, {});
 
-    // Extract top conditions by percentage
     const topConditions = Object.entries(probabilities)
       .sort(([, valueA], [, valueB]) => valueB - valueA)
       .slice(0, 3)
@@ -194,91 +166,16 @@ export default function ResultsSection({ results, imageUrl }) {
       topConditions
     };
   };
-    const detectionData = prepareDetectionData();
+
+  const detectionData = prepareDetectionData();
   const skinAdvice = getSkinAdvice(results.detections || [], results.ai_analysis);
 
-  // Transmettre les conditions cutanées détectées aux recommandations de produits
   useEffect(() => {
     const resultsSectionEl = document.getElementById('results-section');
     if (resultsSectionEl) {
       resultsSectionEl.setAttribute('data-conditions', JSON.stringify(detectionData.topConditions));
     }
   }, [detectionData.topConditions]);
-  const getProgressColor = (probability) => {
-    if (probability > 40) return "bg-red-500";
-    if (probability > 30) return "bg-orange-500";
-    if (probability > 15) return "bg-yellow-500";
-    return "bg-blue-400";
-  };
-
-  const renderProbabilityBars = (probabilities) => {
-    if (!probabilities || Object.keys(probabilities).length === 0) {
-      return <p className="text-gray-500 italic">Aucune condition détectée</p>;
-    }
-
-    // Get counts from detectionData for displaying occurrence numbers
-    const { counts } = detectionData;
-    
-    // Trier les probabilités par valeur (plus élevée en premier)
-    const sortedProbabilities = Object.entries(probabilities).sort(
-      (a, b) => b[1] - a[1]
-    );
-    
-    // Déterminer quelles entrées afficher
-    const entriesToShow = showAllProbabilities
-      ? sortedProbabilities
-      : sortedProbabilities.slice(0, 8);
-
-    // Vérifier s'il y a plus d'entrées à afficher
-    const hasMoreEntries = sortedProbabilities.length > 8;
-
-    return (
-      <>
-        {entriesToShow.map(([type, probability]) => (
-          <div key={type} className="space-y-1">
-            <div className="flex justify-between text-xs sm:text-sm">
-              <span className="font-medium text-gray-700">
-                {type} ({counts[type].count})
-              </span>
-              <span className="text-gray-500">{probability.toFixed(2)}%</span>
-            </div>
-            <Progress
-              value={probability}
-              max={100}
-              className="h-2 bg-gray-100"
-              indicatorClassName={getProgressColor(probability)}
-            />
-          </div>
-        ))}
-
-        {hasMoreEntries && (
-          <button
-            onClick={() => setShowAllProbabilities(!showAllProbabilities)}
-            className="mt-4 text-sm font-medium text-center w-full py-2 px-4 shadow border-2 rounded-lg transition-all text-gray-800 hover:text-gray-600"
-            style={{
-              backgroundColor: `${brandColors.primary}80`,
-              borderColor: `${brandColors.secondary}80`,
-            }}
-          >
-            {showAllProbabilities ? "Afficher moins" : "Afficher plus de détails"}
-          </button>
-        )}
-      </>
-    );
-  };
-
-  // Obtenir la condition principale
-  const getMainCondition = () => {
-    if (!detectionData.topConditions || Object.keys(detectionData.topConditions).length === 0) {
-      return { name: "Aucune condition détectée", confidence: 0 };
-    }      const [mainType, confidence] = Object.entries(detectionData.topConditions)[0];
-    return { 
-      name: mainType,
-      confidence 
-    };
-  };
-
-  const mainCondition = getMainCondition();
 
   const renderSkinTypeSection = () => {
     if (!results.skin_type || !results.skin_type_probabilities) {
@@ -291,42 +188,44 @@ export default function ResultsSection({ results, imageUrl }) {
       'oily': 'Peau grasse'
     };
 
-    const skinTypeColor = (percentage) => {
-      if (percentage > 40) return "bg-blue-500";
-      if (percentage > 30) return "bg-teal-500";
-      return "bg-green-500";
+    const skinTypeColor = (type) => {
+      if (type === 'dry') return "from-amber-300 to-amber-500";
+      if (type === 'normal') return "from-green-300 to-green-500";
+      return "from-blue-300 to-blue-500";
     };
 
-    return (
-      <div className="space-y-3 sm:space-y-4">
-        <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">
-          Type de Peau
-          <span className="block text-sm font-normal mt-1">
-            Type principal:{" "}
-            <span
-              style={{ color: brandColors.primary }}
-              className="font-bold text-xl"
-            >
-              {results.skin_type}
-            </span>
-          </span>
-        </h3>
+    const mainSkinType = Object.entries(results.skin_type_probabilities)
+      .sort((a, b) => b[1] - a[1])[0][0];
 
-        <div className="space-y-3">
+    return (
+      <div className="space-y-3 sm:space-y-4 bg-gradient-to-br from-white to-gray-50 p-4 rounded-xl shadow-sm">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-base sm:text-lg font-medium text-gray-700">
+            Type de Peau
+          </h3>
+          <div className="flex items-center gap-2">
+            <div className={`h-3 w-3 rounded-full bg-gradient-to-r ${skinTypeColor(mainSkinType)}`}></div>
+            <span className="font-bold text-base sm:text-lg" style={{ color: brandColors.primary }}>
+              {skinTypes[results.skin_type]}
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-4">
           {Object.entries(results.skin_type_probabilities).map(([type, probability]) => (
-            <div key={type} className="space-y-1">
+            <div key={type} className="space-y-1.5">
               <div className="flex justify-between text-xs sm:text-sm">
                 <span className="font-medium text-gray-700">
                   {skinTypes[type] || type}
                 </span>
-                <span className="text-gray-500">{probability.toFixed(2)}%</span>
+                <span className="text-gray-500 font-semibold">{probability.toFixed(2)}%</span>
               </div>
-              <Progress
-                value={probability}
-                max={100}
-                className="h-2 bg-gray-100"
-                indicatorClassName={skinTypeColor(probability)}
-              />
+              <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden">
+                <div 
+                  className={`h-full rounded-full bg-gradient-to-r ${skinTypeColor(type)}`} 
+                  style={{ width: `${probability}%` }}
+                ></div>
+              </div>
             </div>
           ))}
         </div>
@@ -334,88 +233,191 @@ export default function ResultsSection({ results, imageUrl }) {
     );
   };
 
+  const renderProbabilityBars = (probabilities) => {
+    if (!probabilities || Object.keys(probabilities).length === 0) {
+      return <p className="text-gray-500 italic">Aucune condition détectée</p>;
+    }
+
+    const { counts } = detectionData;
+
+    const sortedProbabilities = Object.entries(probabilities).sort(
+      (a, b) => b[1] - a[1]
+    );
+
+    const entriesToShow = showAllProbabilities
+      ? sortedProbabilities
+      : sortedProbabilities.slice(0, 8);
+
+    const hasMoreEntries = sortedProbabilities.length > 8;
+
+    return (
+      <>
+        <div className="space-y-4">
+          {entriesToShow.map(([type, probability]) => {
+            const color = class_colors[type] || 'rgba(79, 70, 229, 0.7)';
+            const rgbColor = color.replace('rgba(', '').replace(')', '').split(',');
+            const solidColor = `rgb(${rgbColor[0]}, ${rgbColor[1]}, ${rgbColor[2]})`;
+            
+            return (
+              <div key={type} className="space-y-1.5">
+                <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <div className="flex items-center gap-2">
+                    <div 
+                      className="h-3 w-3 rounded-full" 
+                      style={{ backgroundColor: solidColor }}
+                    ></div>
+                    <span className="font-medium text-gray-700">
+                      {type}
+                    </span>
+                    <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-xs">
+                      {counts[type].count}
+                    </span>
+                  </div>
+                  <span className="text-gray-500 font-semibold">{probability.toFixed(2)}%</span>
+                </div>
+                <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full rounded-full transition-all duration-500" 
+                    style={{ width: `${probability}%`, backgroundColor: solidColor }}
+                  ></div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {hasMoreEntries && (
+          <button
+            onClick={() => setShowAllProbabilities(!showAllProbabilities)}
+            className="mt-5 text-sm font-medium w-full py-2 px-4 rounded-lg transition-all hover:opacity-90 flex items-center justify-center gap-2"
+            style={{
+              background: `linear-gradient(135deg, ${brandColors.primary}80, ${brandColors.secondary}80)`,
+              color: '#fff',
+              boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)'
+            }}
+          >
+            {showAllProbabilities ? (
+              <>Afficher moins <span className="text-xs">▲</span></>
+            ) : (
+              <>Afficher plus de détails <span className="text-xs">▼</span></>
+            )}
+          </button>
+        )}
+      </>
+    );
+  };
+
+  const getMainCondition = () => {
+    if (!detectionData.topConditions || Object.keys(detectionData.topConditions).length === 0) {
+      return { name: "Aucune condition détectée", confidence: 0 };
+    }
+    const [mainType, confidence] = Object.entries(detectionData.topConditions)[0];
+    return { 
+      name: mainType,
+      confidence 
+    };
+  };
+
+  const mainCondition = getMainCondition();
+
   return (
     <section id="results-section" className="mb-8 md:mb-10">
-      <Card className="p-4 sm:p-6 bg-white shadow-sm rounded-xl">
-        <h2 className="text-xl sm:text-2xl font-semibold mb-4 sm:mb-6 text-center">
-          Résultats de Votre Analyse Cutanée
-        </h2>
+      <Card className="p-4 sm:p-6 bg-white shadow rounded-xl border border-gray-100">
+        <div className="text-center mb-6 sm:mb-8">
+          <h2 className="text-xl sm:text-2xl font-semibold mb-2 bg-clip-text text-transparent" 
+              style={{backgroundImage: `linear-gradient(to right, ${brandColors.primary}, ${brandColors.secondary})`}}>
+            Résultats de Votre Analyse Cutanée
+          </h2>
+          <p className="text-sm text-gray-500">Analyse complétée avec précision</p>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 sm:mb-8">
-          {renderSkinTypeSection()}
+        <div className="grid grid-cols-1 lg:grid-cols-1 gap-6 mb-6 sm:mb-8">
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">
-              Problèmes de Peau Détectés
-              <span className="block text-sm font-normal mt-1">
-                Condition principale:{" "}
-                <span
-                  style={{ color: brandColors.primary }}
-                  className="font-bold text-xl"
-                >
-                  {mainCondition.name} 
-                </span>{" "}
-                ({mainCondition.confidence.toFixed(2)}%)
-              </span>
-            </h3>
-
+            {renderSkinTypeSection()}
+          </div>
+          
+          <div className="bg-gradient-to-br from-white to-gray-50 p-4 rounded-xl shadow-sm">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base sm:text-lg font-medium text-gray-700">
+                Problèmes Détectés
+              </h3>
+              <div className="flex items-center gap-2">
+                <Sparkles size={16} className="text-yellow-500" />
+                <span className="font-bold text-base sm:text-lg" style={{ color: brandColors.primary }}>
+                  {mainCondition.name}
+                </span>
+              </div>
+            </div>
+            
             {renderProbabilityBars(detectionData.probabilities)}
           </div>
 
-          <div>
-            <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-2 sm:mb-3">
-              Analyse Détaillée
+          <div className="bg-gradient-to-br from-white to-gray-50 p-4 rounded-xl shadow-sm">
+            <h3 className="text-base sm:text-lg font-semibold mb-4 flex items-center gap-2">
+              <span className="bg-clip-text text-transparent" 
+                    style={{backgroundImage: `linear-gradient(to right, ${brandColors.primary}, ${brandColors.secondary})`}}>
+                Analyse Détaillée
+              </span>
+              <AlertCircle size={16} className="text-blue-500" />
             </h3>
 
             <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="interpretation">
+              <AccordionItem value="interpretation" className="border-b border-gray-200">
                 <AccordionTrigger
-                  className="py-2 sm:py-3"
-                  style={{
-                    color: brandColors.primary,
-                    "&:hover": { color: brandColors.secondary },
-                  }}
+                  className="py-3 hover:no-underline group"
                 >
-                  Interprétation
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-full bg-gradient-to-r from-blue-100 to-blue-200 text-blue-600">
+                      <Check size={14} />
+                    </div>
+                    <span className="font-medium" style={{color: brandColors.primary}}>
+                      Interprétation
+                    </span>
+                  </div>
                 </AccordionTrigger>
-                <AccordionContent className="text-xs sm:text-sm">
-                  <p className="text-gray-600">
-                    {skinAdvice.interpretation}
-                  </p>
+                <AccordionContent className="text-sm py-4">
+                  <div className="bg-white border border-gray-100 p-4 rounded-lg text-gray-700 leading-relaxed shadow-sm">
+                    <p className="whitespace-pre-line tracking-wide">{skinAdvice.interpretation}</p>
+                  </div>
                 </AccordionContent>
               </AccordionItem>
 
-              <AccordionItem value="advice">
+              <AccordionItem value="advice" className="border-b border-gray-200">
                 <AccordionTrigger
-                  className="py-2 sm:py-3"
-                  style={{
-                    color: brandColors.primary,
-                    "&:hover": { color: brandColors.secondary },
-                  }}
+                  className="py-3 hover:no-underline group"
                 >
-                  Conseils Personnalisés
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-full bg-gradient-to-r from-green-100 to-green-200 text-green-600">
+                      <Check size={14} />
+                    </div>
+                    <span className="font-medium" style={{color: brandColors.primary}}>
+                      Conseils Personnalisés
+                    </span>
+                  </div>
                 </AccordionTrigger>
-                <AccordionContent className="text-xs sm:text-sm">
-                  <p className="text-gray-600">
-                    {skinAdvice.conseils}
-                  </p>
+                <AccordionContent className="text-sm py-4">
+                  <div className="bg-white border border-gray-100 p-4 rounded-lg text-gray-700 leading-relaxed shadow-sm">
+                    <p className="whitespace-pre-line tracking-wide">{skinAdvice.conseils}</p>
+                  </div>
                 </AccordionContent>
               </AccordionItem>
 
               <AccordionItem value="routine">
                 <AccordionTrigger
-                  className="py-2 sm:py-3"
-                  style={{
-                    color: brandColors.primary,
-                    "&:hover": { color: brandColors.secondary },
-                  }}
+                  className="py-3 hover:no-underline group"
                 >
-                  Routine Recommandée
-                </AccordionTrigger>
-                <AccordionContent className="text-xs sm:text-sm">
-                  <div className="space-y-3">
-                    <div className="text-gray-600 whitespace-pre-line">
-                      {skinAdvice.routine}
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-full bg-gradient-to-r from-purple-100 to-purple-200 text-purple-600">
+                      <Check size={14} />
                     </div>
+                    <span className="font-medium" style={{color: brandColors.primary}}>
+                      Routine Recommandée
+                    </span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="text-sm py-4">
+                  <div className="bg-white border border-gray-100 p-4 rounded-lg text-gray-700 leading-relaxed shadow-sm">
+                    <p className="whitespace-pre-line tracking-wide">{skinAdvice.routine}</p>
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -424,32 +426,44 @@ export default function ResultsSection({ results, imageUrl }) {
         </div>
 
         {annotatedImageUrl && (
-          <div className="mt-6 text-center">
-            <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-4">
-              Image Analysée
-            </h3>
-            <div className="mb-4">
-              <div className="relative max-w-md mx-auto rounded-lg overflow-hidden shadow-md">
-                <img 
-                  src={annotatedImageUrl} 
-                  alt="Image analysée avec détections" 
-                  className="w-full h-auto"
-                />
+          <div className="mt-8 text-center">
+            <div className="bg-gradient-to-r from-gray-100 to-gray-50 p-4 rounded-xl shadow-sm">
+              <h3 className="text-base sm:text-lg font-medium text-gray-700 mb-4 flex justify-center items-center gap-2">
+                <span>Image Analysée</span>
+                <span className="inline-block px-2 py-0.5 bg-gray-200 text-gray-700 rounded-full text-xs">
+                  {results.detections?.length || 0} détections
+                </span>
+              </h3>
+              
+              <div className="mb-5">
+                <div className="relative max-w-md mx-auto rounded-xl overflow-hidden shadow-lg border-2 border-white">
+                  <img 
+                    src={annotatedImageUrl} 
+                    alt="Image analysée avec détections" 
+                    className="w-full h-auto"
+                  />
+                  <div className="absolute top-2 right-2 bg-black bg-opacity-70 text-white text-xs py-1 px-2 rounded">
+                    Analyse AI
+                  </div>
+                </div>
               </div>
+              
+              <Button
+                onClick={downloadAnnotatedImage}
+                className="inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300"
+                style={{
+                  backgroundImage: `linear-gradient(to right, ${brandColors.primary}, ${brandColors.secondary})`,
+                  color: '#fff',
+                }}
+              >
+                <Download size={18} />
+                Télécharger l'image analysée
+              </Button>
             </div>
-            <Button
-              onClick={downloadAnnotatedImage}
-              className="inline-flex items-center gap-2"
-              style={{
-                backgroundColor: brandColors.primary,
-              }}
-            >
-              <Download size={18} />
-              Télécharger l'image analysée
-            </Button>
           </div>
         )}
       </Card>
     </section>
   );
 }
+
