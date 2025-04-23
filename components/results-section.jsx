@@ -149,12 +149,16 @@ export default function ResultsSection({ results, imageUrl }) {
 
     // Compter les occurrences de chaque condition
     const counts = {};
+    const totalDetections = results.detections.length;
+
+    // Count occurrences and store highest confidence for reference
     results.detections.forEach(detection => {
       const className = detection.class_name;
       if (!counts[className]) {
         counts[className] = {
           count: 1,
-          confidence: detection.confidence
+          confidence: detection.confidence,
+          percentage: 0 // Will be calculated after counting
         };
       } else {
         counts[className].count++;
@@ -164,13 +168,18 @@ export default function ResultsSection({ results, imageUrl }) {
       }
     });
 
-    // Convertir en format pour l'affichage des probabilités
+    // Calculate percentages based on occurrence frequency
+    Object.keys(counts).forEach(key => {
+      counts[key].percentage = (counts[key].count / totalDetections) * 100;
+    });
+
+    // Convert to format for display
     const probabilities = Object.entries(counts).reduce((obj, [key, value]) => {
-      obj[key] = value.confidence * 100; // Convertir en pourcentage
+      obj[key] = value.percentage;
       return obj;
     }, {});
 
-    // Extraire les 3 premières conditions
+    // Extract top conditions by percentage
     const topConditions = Object.entries(probabilities)
       .sort(([, valueA], [, valueB]) => valueB - valueA)
       .slice(0, 3)
@@ -195,12 +204,11 @@ export default function ResultsSection({ results, imageUrl }) {
       resultsSectionEl.setAttribute('data-conditions', JSON.stringify(detectionData.topConditions));
     }
   }, [detectionData.topConditions]);
-
   const getProgressColor = (probability) => {
-    if (probability > 20) return "bg-red-400";
-    if (probability > 10) return "bg-orange-400";
-    if (probability > 5) return "bg-yellow-400";
-    return "bg-green-400";
+    if (probability > 40) return "bg-red-500";
+    if (probability > 30) return "bg-orange-500";
+    if (probability > 15) return "bg-yellow-500";
+    return "bg-blue-400";
   };
 
   const renderProbabilityBars = (probabilities) => {
@@ -208,6 +216,9 @@ export default function ResultsSection({ results, imageUrl }) {
       return <p className="text-gray-500 italic">Aucune condition détectée</p>;
     }
 
+    // Get counts from detectionData for displaying occurrence numbers
+    const { counts } = detectionData;
+    
     // Trier les probabilités par valeur (plus élevée en premier)
     const sortedProbabilities = Object.entries(probabilities).sort(
       (a, b) => b[1] - a[1]
@@ -222,8 +233,13 @@ export default function ResultsSection({ results, imageUrl }) {
     const hasMoreEntries = sortedProbabilities.length > 8;
 
     return (
-      <>        {entriesToShow.map(([type, probability]) => (
-          <div key={type} className="space-y-1">            <div className="flex justify-between text-xs sm:text-sm">              <span className="font-medium text-gray-700">{type}</span>
+      <>
+        {entriesToShow.map(([type, probability]) => (
+          <div key={type} className="space-y-1">
+            <div className="flex justify-between text-xs sm:text-sm">
+              <span className="font-medium text-gray-700">
+                {type} ({counts[type].count})
+              </span>
               <span className="text-gray-500">{probability.toFixed(2)}%</span>
             </div>
             <Progress
@@ -244,9 +260,7 @@ export default function ResultsSection({ results, imageUrl }) {
               borderColor: `${brandColors.secondary}80`,
             }}
           >
-            {showAllProbabilities
-              ? "Afficher moins"
-              : "Afficher plus de détails"}
+            {showAllProbabilities ? "Afficher moins" : "Afficher plus de détails"}
           </button>
         )}
       </>
@@ -282,7 +296,8 @@ export default function ResultsSection({ results, imageUrl }) {
                 <span
                   style={{ color: brandColors.primary }}
                   className="font-bold text-xl"
-                >                  {mainCondition.name}
+                >
+                  {mainCondition.name} 
                 </span>{" "}
                 ({mainCondition.confidence.toFixed(2)}%)
               </span>
