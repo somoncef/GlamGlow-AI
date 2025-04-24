@@ -12,6 +12,7 @@ import {
   X,
   ArrowLeft,
   ArrowRight,
+  ScanFace,
 } from "lucide-react";
 import { getBrandColors } from "@/lib/brandConfig";
 import TermsAndConditions from "@/components/terms-and-conditions";
@@ -28,6 +29,12 @@ export default function UploadSection({ onAnalysisComplete }) {
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isAnalyzingV2, setIsAnalyzingV2] = useState(false);
+  const [activeModel, setActiveModel] = useState("1.0");
+  const [modelResults, setModelResults] = useState({
+    "1.0": null,
+    "2.0": null,
+  });
   const [showCamera, setShowCamera] = useState(false);
   const [showCameraDropdown, setShowCameraDropdown] = useState(false);
   const [error, setError] = useState(null);
@@ -49,11 +56,18 @@ export default function UploadSection({ onAnalysisComplete }) {
   const fileInputRef = useRef(null);
   const dropZoneRef = useRef(null);
   const brandColors = getBrandColors();
+  const [hasViewedInstructions, setHasViewedInstructions] = useState(false);
 
   // Check if terms were previously accepted
   useEffect(() => {
     const hasAcceptedTerms = localStorage.getItem("termsAccepted") === "true";
     setTermsAccepted(hasAcceptedTerms);
+  }, []);
+
+  // Check if instructions were previously viewed
+  useEffect(() => {
+    const hasViewed = localStorage.getItem("hasViewedInstructions") === "true";
+    setHasViewedInstructions(hasViewed);
   }, []);
 
   // Modern image skeleton loader component
@@ -102,7 +116,11 @@ export default function UploadSection({ onAnalysisComplete }) {
 
   const toggleInstructions = () => {
     setShowInstructions(!showInstructions);
-    if (!showInstructions) setCurrentInstructionIndex(0);
+    if (!showInstructions) {
+      setCurrentInstructionIndex(0);
+      setHasViewedInstructions(true);
+      localStorage.setItem("hasViewedInstructions", "true");
+    }
   };
 
   const goToNextInstruction = () => {
@@ -369,26 +387,51 @@ export default function UploadSection({ onAnalysisComplete }) {
     }
 
     setIsAnalyzing(true);
+    setIsAnalyzingV2(true);
     setError(null);
 
     try {
       const formData = new FormData();
       formData.append("file", selectedImage);
 
-      const response = await fetch(`${API_URL}/predict`, {
-        method: "POST",
-        body: formData,
-      });
+      // Call both endpoints simultaneously
+      const [responseV1, responseV2] = await Promise.all([
+        fetch(`${API_URL}/predict`, {
+          method: "POST",
+          body: formData,
+        }),
+        fetch(`${API_URL}/predict/2.0`, {
+          method: "POST",
+          body: formData,
+        }),
+      ]);
 
-      if (!response.ok) {
-        const errorData = await response.json();
+      if (!responseV1.ok || !responseV2.ok) {
+        const errorData = await (!responseV1.ok
+          ? responseV1
+          : responseV2
+        ).json();
         throw new Error(
           errorData.error || "Erreur lors de l'analyse de l'image."
         );
       }
 
-      const result = await response.json();
-      onAnalysisComplete(result, previewUrl);
+      const [resultV1, resultV2] = await Promise.all([
+        responseV1.json(),
+        responseV2.json(),
+      ]);
+
+      // Store both results
+      setModelResults({
+        "1.0": resultV1,
+        "2.0": resultV2,
+      });
+
+      // Pass the active model's result to the parent component
+      onAnalysisComplete(
+        activeModel === "1.0" ? resultV1 : resultV2,
+        previewUrl
+      );
     } catch (err) {
       console.error("Error analyzing image:", err);
       setError(
@@ -396,8 +439,17 @@ export default function UploadSection({ onAnalysisComplete }) {
       );
     } finally {
       setIsAnalyzing(false);
+      setIsAnalyzingV2(false);
     }
   };
+
+  // Add this new effect to handle model switching
+  useEffect(() => {
+    if (modelResults[activeModel]) {
+      onAnalysisComplete(modelResults[activeModel], previewUrl);
+    }
+  }, [activeModel]);
+
   const startCamera = async (mode = "normal") => {
     try {
       // Check if terms are accepted before starting camera
@@ -557,10 +609,20 @@ export default function UploadSection({ onAnalysisComplete }) {
   };
 
   const handleChangeImage = () => {
+    // Reset image states
     setImage(null);
     setPreviewUrl(null);
     setSelectedImage(null);
     setError(null);
+
+    // Reset model states
+    setModelResults({ "1.0": null, "2.0": null });
+    setActiveModel("1.0");
+    setIsAnalyzing(false);
+    setIsAnalyzingV2(false);
+
+    // Reset analysis results in parent component
+    onAnalysisComplete(null, null);
   };
 
   const FaceGuide = () => (
@@ -667,15 +729,34 @@ export default function UploadSection({ onAnalysisComplete }) {
     <Card className="p-4 sm:p-6 mb-8 md:mb-10 bg-white shadow-sm rounded-xl">
       <div className="text-center mb-4 sm:mb-6 relative">
         <div className="flex items-center justify-center mb-5">
-          <MainTitle>
-            Téléchargez Votre Photo
-          </MainTitle>
+          <MainTitle>Téléchargez Votre Photo</MainTitle>
           <button
             onClick={toggleInstructions}
-            className="ml-2 p-1 rounded-full hover:bg-gray-100 transition-colors"
+            className={`ml-2 p-2 rounded-full hover:bg-gray-100 transition-colors relative group`}
             aria-label="Voir les instructions"
+            style={{
+              backgroundColor: hasViewedInstructions
+                ? "transparent"
+                : `${brandColors.primary}15`,
+              boxShadow: hasViewedInstructions
+                ? "none"
+                : `0 0 0 2px ${brandColors.primary}30`,
+            }}
           >
-            <Info size={18} style={{ color: brandColors.primary }} />
+            <Info
+              size={22}
+              style={{ color: brandColors.primary }}
+              className="transform group-hover:scale-110 transition-transform"
+            />
+            {!hasViewedInstructions && (
+              <span
+                className="absolute -top-1 -right-1 w-3 h-3 bg-pink-500 rounded-full animate-fade-in-out"
+                style={{
+                  backgroundColor: brandColors.primary,
+                  animation: "fadeInOut 2s ease-in-out infinite",
+                }}
+              ></span>
+            )}
           </button>
         </div>
         <p className="text-gray-600 text-sm sm:text-base">
@@ -783,23 +864,71 @@ export default function UploadSection({ onAnalysisComplete }) {
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Changer d'image
               </Button>
-              <Button
-                onClick={analyzeImage}
-                disabled={isAnalyzing}
-                className="flex-1 text-gray-800 hover:text-gray-500"
-                style={{
-                  backgroundColor: brandColors.primary,
-                }}
-              >
-                {isAnalyzing ? (
-                  <>
-                    <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                    Analyse en cours...
-                  </>
-                ) : (
-                  <>Analyser ma peau</>
-                )}
-              </Button>
+              {modelResults["1.0"] || modelResults["2.0"] ? (
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => setActiveModel("1.0")}
+                    className={`flex-1 ${
+                      activeModel === "1.0" ? "ring-2" : ""
+                    }`}
+                    style={{
+                      backgroundColor:
+                        activeModel === "1.0" ? brandColors.primary : "white",
+                      color:
+                        activeModel === "1.0" ? "white" : brandColors.primary,
+                      border: `1px solid ${brandColors.primary}`,
+                    }}
+                  >
+                    <ArrowLeft
+                      className={`h-4 w-4 ${
+                        activeModel === "1.0" ? "animate-pulse" : ""
+                      }`}
+                    />
+                    V1
+                  </Button>
+                  <Button
+                    onClick={() => setActiveModel("2.0")}
+                    className={`flex-1 ${
+                      activeModel === "2.0" ? "ring-2" : ""
+                    }`}
+                    style={{
+                      backgroundColor:
+                        activeModel === "2.0" ? brandColors.primary : "white",
+                      color:
+                        activeModel === "2.0" ? "white" : brandColors.primary,
+                      border: `1px solid ${brandColors.primary}`,
+                    }}
+                  >
+                    V2
+                    <ArrowRight
+                      className={`h-4 w-4 ${
+                        activeModel === "2.0" ? "animate-pulse" : ""
+                      }`}
+                    />
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  onClick={analyzeImage}
+                  disabled={isAnalyzing || isAnalyzingV2}
+                  className="flex-1 text-gray-800 hover:text-gray-500"
+                  style={{
+                    backgroundColor: brandColors.primary,
+                  }}
+                >
+                  {isAnalyzing || isAnalyzingV2 ? (
+                    <>
+                      <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                      Analyse en cours...
+                    </>
+                  ) : (
+                    <>
+                      <ScanFace className="mr-2 h-4 w-4" />
+                      <span>Analyser ma peau</span>
+                    </>
+                  )}
+                </Button>
+              )}
             </>
           ) : (
             <>
@@ -857,7 +986,6 @@ export default function UploadSection({ onAnalysisComplete }) {
                           Bientôt disponible
                         </span>
                       </div>
-                      
                     </div>
                   )}
                 </div>

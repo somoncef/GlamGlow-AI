@@ -13,17 +13,7 @@ import { AlertCircle, Sparkles, Check, Download } from "lucide-react";
 import { getBrandColors } from "@/lib/brandConfig";
 import { Button } from "@/components/ui/button";
 import { MainTitle, SubTitle } from "@/components/ui/titles";
-
-const class_colors = {
-  Acné: "rgba(70, 130, 180, 0.7)", // Steel Blue
-  "Points noirs": "rgba(0, 0, 0, 0.7)", // Black
-  Cernes: "rgba(75, 0, 130, 0.7)", // Indigo
-  "Tache brune": "rgba(139, 69, 19, 0.7)", // Brown
-  "Poches sous les yeux": "rgba(128, 0, 128, 0.7)", // Purple
-  Rougeurs: "rgba(255, 192, 203, 0.7)", // Pink
-  "Points blancs": "rgba(245, 245, 245, 0.7)", // White Smoke
-  Rides: "rgba(255, 0, 0, 0.7)", // Red
-};
+import { firstModelColors, secondModelClassColors } from "@/lib/classColors";
 
 // Fonction pour obtenir des conseils en fonction des détections
 const getSkinAdvice = (detections, aiAnalysis) => {
@@ -110,6 +100,12 @@ const filterAndValidateDetections = (detections) => {
   return [...finalCernes, ...otherDetections];
 };
 
+const getColorForDetection = (className, modelVersion) => {
+  return modelVersion === '2.0' ? 
+    (secondModelClassColors[className] || "rgba(79, 70, 229, 0.7)") :
+    (firstModelColors[className] || "rgba(79, 70, 229, 0.7)");
+};
+
 export default function ResultsSection({ results, imageUrl }) {
   const [showAllProbabilities, setShowAllProbabilities] = useState(false);
   const [annotatedImageUrl, setAnnotatedImageUrl] = useState(null);
@@ -148,12 +144,7 @@ export default function ResultsSection({ results, imageUrl }) {
         const className = detection.class_name;
         const confidence = Math.round(detection.confidence * 100);
 
-        let color;
-        if (class_colors[detection.class_name]) {
-          color = class_colors[detection.class_name];
-        } else {
-          color = "rgba(255, 255, 0, 0.7)";
-        }
+        const color = getColorForDetection(className, results.model_version);
 
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
@@ -343,7 +334,7 @@ export default function ResultsSection({ results, imageUrl }) {
       <>
         <div className="space-y-4">
           {entriesToShow.map(([type, probability]) => {
-            const color = class_colors[type] || "rgba(79, 70, 229, 0.7)";
+            const color = getColorForDetection(type, results.model_version);
             const rgbColor = color
               .replace("rgba(", "")
               .replace(")", "")
