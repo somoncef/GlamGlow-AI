@@ -394,8 +394,8 @@ export default function UploadSection({ onAnalysisComplete }) {
       const formData = new FormData();
       formData.append("file", selectedImage);
 
-      // Call both endpoints simultaneously
-      const [responseV1, responseV2] = await Promise.all([
+      // Call both endpoints and handle their responses individually
+      const responses = await Promise.allSettled([
         fetch(`${API_URL}/predict`, {
           method: "POST",
           body: formData,
@@ -406,32 +406,39 @@ export default function UploadSection({ onAnalysisComplete }) {
         }),
       ]);
 
-      if (!responseV1.ok || !responseV2.ok) {
-        const errorData = await (!responseV1.ok
-          ? responseV1
-          : responseV2
-        ).json();
-        throw new Error(
-          errorData.error || "Erreur lors de l'analyse de l'image."
-        );
+      const [responseV1, responseV2] = responses;
+      let resultV1 = null;
+      let resultV2 = null;
+
+      // Process model 1.0 response
+      if (responseV1.status === 'fulfilled' && responseV1.value.ok) {
+        resultV1 = await responseV1.value.json();
       }
 
-      const [resultV1, resultV2] = await Promise.all([
-        responseV1.json(),
-        responseV2.json(),
-      ]);
+      // Process model 2.0 response
+      if (responseV2.status === 'fulfilled' && responseV2.value.ok) {
+        resultV2 = await responseV2.value.json();
+      }
 
-      // Store both results
+      // Store results
       setModelResults({
         "1.0": resultV1,
         "2.0": resultV2,
       });
 
-      // Pass the active model's result to the parent component
-      onAnalysisComplete(
-        activeModel === "1.0" ? resultV1 : resultV2,
-        previewUrl
-      );
+      // If both models failed, show error
+      if (!resultV1 && !resultV2) {
+        throw new Error("Erreur lors de l'analyse de l'image.");
+      }
+
+      // Set active model to whichever one succeeded
+      if (!resultV1 && resultV2) {
+        setActiveModel("2.0");
+        onAnalysisComplete(resultV2, previewUrl);
+      } else {
+        setActiveModel("1.0");
+        onAnalysisComplete(resultV1, previewUrl);
+      }
     } catch (err) {
       console.error("Error analyzing image:", err);
       setError(
@@ -863,8 +870,7 @@ export default function UploadSection({ onAnalysisComplete }) {
               >
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Changer d'image
-              </Button>
-              {modelResults["1.0"] || modelResults["2.0"] ? (
+              </Button>              {modelResults["1.0"] && modelResults["2.0"] ? (
                 <div className="flex gap-2">
                   <Button
                     onClick={() => setActiveModel("1.0")}
