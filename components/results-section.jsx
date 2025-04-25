@@ -9,11 +9,18 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
-import { AlertCircle, Sparkles, Check, Download } from "lucide-react";
+import { AlertCircle, Sparkles, Check, Download, Info } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { getBrandColors } from "@/lib/brandConfig";
 import { Button } from "@/components/ui/button";
 import { MainTitle, SubTitle } from "@/components/ui/titles";
 import { firstModelColors, secondModelClassColors } from "@/lib/classColors";
+import { SKIN_PROBLEMS_INFO } from "@/lib/skinConditionsData";
 
 // Fonction pour obtenir des conseils en fonction des détections
 const getSkinAdvice = (detections, aiAnalysis) => {
@@ -111,6 +118,8 @@ export default function ResultsSection({ results, imageUrl }) {
   const [annotatedImageUrl, setAnnotatedImageUrl] = useState(null);
   const imageCanvasRef = useRef(null);
   const brandColors = getBrandColors();
+  const [selectedProblem, setSelectedProblem] = useState(null);
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   useEffect(() => {
     console.log("imageUrl in results-section:", imageUrl);
@@ -244,6 +253,21 @@ export default function ResultsSection({ results, imageUrl }) {
     }
   }, [detectionData.topConditions]);
 
+  const SKIN_TYPES_INFO = {
+    dry: {
+      description: "La peau sèche manque d'hydratation et de sébum. Elle peut être inconfortable, tiraillante et sujette aux squames.",
+      image: "skin-types/dry.png"
+    },
+    normal: {
+      description: "La peau normale présente un bon équilibre entre hydratation et production de sébum. Elle est souple, douce et confortable.",
+      image: "skin-types/normal.png"
+    },
+    oily: {
+      description: "La peau grasse produit un excès de sébum. Elle est brillante, particulièrement dans la zone T, et peut être sujette aux imperfections.",
+      image: "skin-types/oily.png"
+    }
+  };
+
   const renderSkinTypeSection = () => {
     if (!results.skin_type || !results.skin_type_probabilities) {
       return null;
@@ -290,9 +314,23 @@ export default function ResultsSection({ results, imageUrl }) {
             ([type, probability]) => (
               <div key={type} className="space-y-1.5">
                 <div className="flex justify-between text-xs sm:text-sm">
-                  <span className="font-medium text-gray-700">
-                    {skinTypes[type] || type}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-gray-700">
+                      {skinTypes[type] || type}
+                    </span>
+                    <div 
+                      className="flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-xs cursor-pointer hover:bg-gray-200 transition-colors"
+                      onClick={() => {
+                        setSelectedProblem({
+                          name: skinTypes[type],
+                          ...SKIN_TYPES_INFO[type]
+                        });
+                        setShowInfoModal(true);
+                      }}
+                    >
+                      <Info size={12} className="text-gray-400" />
+                    </div>
+                  </div>
                   <span className="text-gray-500 font-semibold">
                     {probability.toFixed(2)}%
                   </span>
@@ -335,10 +373,7 @@ export default function ResultsSection({ results, imageUrl }) {
         <div className="space-y-4">
           {entriesToShow.map(([type, probability]) => {
             const color = getColorForDetection(type, results.model_version);
-            const rgbColor = color
-              .replace("rgba(", "")
-              .replace(")", "")
-              .split(",");
+            const rgbColor = color.replace("rgba(", "").replace(")", "").split(",");
             const solidColor = `rgb(${rgbColor[0]}, ${rgbColor[1]}, ${rgbColor[2]})`;
 
             return (
@@ -350,9 +385,19 @@ export default function ResultsSection({ results, imageUrl }) {
                       style={{ backgroundColor: solidColor }}
                     ></div>
                     <span className="font-medium text-gray-700">{type}</span>
-                    <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-xs">
-                      {counts[type].count}
-                    </span>
+                    <div 
+                      className="flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-xs cursor-pointer hover:bg-gray-200 transition-colors"
+                      onClick={() => {
+                        setSelectedProblem({
+                          name: type,
+                          ...SKIN_PROBLEMS_INFO[type]
+                        });
+                        setShowInfoModal(true);
+                      }}
+                    >
+                      <span>{counts[type].count}</span>
+                      <Info size={12} className="text-gray-400" />
+                    </div>
                   </div>
                   <span className="text-gray-500 font-semibold">
                     {probability.toFixed(2)}%
@@ -371,6 +416,31 @@ export default function ResultsSection({ results, imageUrl }) {
             );
           })}
         </div>
+
+        {/* Info Modal */}
+        <Dialog open={showInfoModal} onOpenChange={setShowInfoModal}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{selectedProblem?.name}</DialogTitle>
+            </DialogHeader>
+            {selectedProblem && (
+              <div className="space-y-4">
+                {selectedProblem.image && (
+                  <div className="relative aspect-video">
+                    <img
+                      src={selectedProblem.image}
+                      alt={selectedProblem.name}
+                      className="rounded-lg object-cover w-full h-full"
+                    />
+                  </div>
+                )}
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  {selectedProblem.description || "Aucune description disponible."}
+                </p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
 
         {hasMoreEntries && (
           <button
