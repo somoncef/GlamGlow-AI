@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { MainTitle, SubTitle } from "@/components/ui/titles";
 import { firstModelColors, secondModelClassColors } from "@/lib/classColors";
 import { SKIN_PROBLEMS_INFO } from "@/lib/skinConditionsData";
+import { OptimizedImage } from "@/components/ui/skeleton-image";
 
 // Fonction pour obtenir des conseils en fonction des détections
 const getSkinAdvice = (detections, aiAnalysis) => {
@@ -256,15 +257,15 @@ export default function ResultsSection({ results, imageUrl }) {
   const SKIN_TYPES_INFO = {
     dry: {
       description: "La peau sèche manque d'hydratation et de sébum. Elle peut être inconfortable, tiraillante et sujette aux squames.",
-      image: "skin-types/dry.png"
+      image: "skin-types/dry.webp"
     },
     normal: {
       description: "La peau normale présente un bon équilibre entre hydratation et production de sébum. Elle est souple, douce et confortable.",
-      image: "skin-types/normal.png"
+      image: "skin-types/normal.webp"
     },
     oily: {
       description: "La peau grasse produit un excès de sébum. Elle est brillante, particulièrement dans la zone T, et peut être sujette aux imperfections.",
-      image: "skin-types/oily.png"
+      image: "skin-types/oily.webp"
     }
   };
 
@@ -427,10 +428,10 @@ export default function ResultsSection({ results, imageUrl }) {
               <div className="space-y-4">
                 {selectedProblem.image && (
                   <div className="relative aspect-video">
-                    <img
+                    <OptimizedImage
                       src={selectedProblem.image}
                       alt={selectedProblem.name}
-                      className="rounded-lg object-cover w-full h-full"
+                      className="object-cover w-full h-full"
                     />
                   </div>
                 )}
@@ -613,7 +614,7 @@ export default function ResultsSection({ results, imageUrl }) {
 
               <div className="mb-5">
                 <div className="relative max-w-md mx-auto rounded-xl overflow-hidden shadow-lg border-2 border-white">
-                  <img
+                  <OptimizedImage
                     src={annotatedImageUrl}
                     alt="Image analysée avec détections"
                     className="w-full h-auto"
