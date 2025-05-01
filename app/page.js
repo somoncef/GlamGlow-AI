@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { getBrandConfig } from "@/lib/brandConfig";
+import { getBrandConfig, getBrandColors } from "@/lib/brandConfig";
 import UploadSection from "@/components/upload-section";
 import ResultsSection from "@/components/results-section";
 import ProductRecommendations from "@/components/product-recommendations";
@@ -11,6 +11,7 @@ import { Disclaimer } from "@/components/disclaimer";
 
 export default function Home() {
   const brand = getBrandConfig();
+  const brandColors = getBrandColors();
   const [analysisResults, setAnalysisResults] = useState(null);
   const [imageUrl, setImageUrl] = useState(null);
 
@@ -93,6 +94,36 @@ export default function Home() {
         </div>
       )}
       <Disclaimer />
+      
+      {/* Conditions d'utilisation au bas de la page - version simplifiée */}
+      <div className="w-full max-w-4xl mt-8 mb-10 border-t pt-6">
+        <h3 className="text-xl font-bold mb-4 text-center" style={{ color: brandColors.primary }}>
+          Conditions d'Utilisation et Confidentialité
+        </h3>
+        
+        <div className="bg-gray-50 p-6 rounded-lg border text-sm text-gray-700 max-h-64 overflow-y-auto">
+          <p className="font-medium mb-4">En utilisant notre service d'analyse de peau, vous acceptez les conditions suivantes:</p>
+          
+          <ul className="list-disc pl-5 space-y-2 mb-4">
+            <li>
+              <strong>Notre service n'est pas un diagnostic médical</strong> et ne remplace pas la consultation d'un professionnel de santé.
+            </li>
+            <li>
+              Les images téléchargées sont analysées par notre système et peuvent être conservées jusqu'à 12 mois pour améliorer notre service.
+            </li>
+            <li>
+              Vos données sont traitées de manière confidentielle et ne sont pas partagées avec des tiers sans votre consentement.
+            </li>
+            <li>
+              Notre analyse peut comporter des erreurs ou des imprécisions; nous ne garantissons pas la précision à 100%.
+            </li>
+          </ul>
+          
+          <p className="mt-4 text-xs text-gray-500">
+            Pour consulter nos conditions d'utilisation complètes, veuillez contacter glamflowskincare@gmail.com
+          </p>
+        </div>
+      </div>
     </main>
   );
 }

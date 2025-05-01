@@ -9,13 +9,11 @@ import {
   Camera,
   RefreshCw,
   Info,
-  X,
   ArrowLeft,
   ArrowRight,
   ScanFace,
 } from "lucide-react";
 import { getBrandColors } from "@/lib/brandConfig";
-import TermsAndConditions from "@/components/terms-and-conditions";
 import InstructionsModal from "@/components/instructions-modal";
 import { MainTitle } from "@/components/ui/titles";
 
@@ -41,9 +39,6 @@ export default function UploadSection({ onAnalysisComplete }) {
   const [showInstructions, setShowInstructions] = useState(false);
   const [currentInstructionIndex, setCurrentInstructionIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [showTerms, setShowTerms] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [pendingUpload, setPendingUpload] = useState(null);
   const [loadingImages, setLoadingImages] = useState({ good: true, bad: true });
   const [isFaceScanning, setIsFaceScanning] = useState(false);
   const [isSmartScanActive, setIsSmartScanActive] = useState(false);
@@ -57,12 +52,6 @@ export default function UploadSection({ onAnalysisComplete }) {
   const dropZoneRef = useRef(null);
   const brandColors = getBrandColors();
   const [hasViewedInstructions, setHasViewedInstructions] = useState(false);
-
-  // Check if terms were previously accepted
-  useEffect(() => {
-    const hasAcceptedTerms = localStorage.getItem("termsAccepted") === "true";
-    setTermsAccepted(hasAcceptedTerms);
-  }, []);
 
   // Check if instructions were previously viewed
   useEffect(() => {
@@ -107,6 +96,7 @@ export default function UploadSection({ onAnalysisComplete }) {
       </div>
     );
   };
+
   // Reset loading states when changing instruction
   useEffect(() => {
     if (showInstructions) {
@@ -246,15 +236,9 @@ export default function UploadSection({ onAnalysisComplete }) {
 
     processFile(file);
   };
+
   const processFile = (file) => {
     if (!file) return;
-
-    // If terms not accepted, show terms dialog and store file for later
-    if (!termsAccepted) {
-      setPendingUpload(file);
-      setShowTerms(true);
-      return;
-    }
 
     setSelectedImage(file);
     const fileUrl = URL.createObjectURL(file);
@@ -266,63 +250,6 @@ export default function UploadSection({ onAnalysisComplete }) {
     if (showCamera || isFaceScanning || isSmartScanActive) {
       stopCamera();
     }
-  };
-
-  const acceptTerms = (e) => {
-    // Prevent any default browser behavior
-    if (e && e.preventDefault) {
-      e.preventDefault();
-    }
-
-    // First save the pending upload reference before state updates
-    const fileToProcess = pendingUpload;
-
-    // Update local storage first to ensure persistence
-    localStorage.setItem("termsAccepted", "true");
-
-    // Clear pending upload state
-    setPendingUpload(null);
-
-    // Close the modal
-    setShowTerms(false);
-
-    // Update acceptance state
-    setTermsAccepted(true);
-
-    // Process the file if there was a pending upload
-    if (fileToProcess) {
-      // Use a longer timeout to ensure the modal fully closes and state updates
-      setTimeout(() => {
-        // Create a fresh URL object for the file
-        const fileUrl = URL.createObjectURL(fileToProcess);
-        setPreviewUrl(fileUrl);
-        setSelectedImage(fileToProcess);
-        setImage(fileUrl);
-        setError(null);
-      }, 100);
-    } else {
-      // If no pending upload but user was trying to use camera, start the camera
-      setTimeout(() => {
-        startCamera();
-      }, 100);
-    }
-
-    return false;
-  };
-
-  const rejectTerms = (e) => {
-    // Prevent any default browser behavior
-    if (e && e.preventDefault) {
-      e.preventDefault();
-    }
-
-    setShowTerms(false);
-    setPendingUpload(null);
-    setError(
-      "Vous devez accepter les conditions d'utilisation pour utiliser cette fonctionnalité."
-    );
-
-    return false;
   };
 
   const handleImageUpload = (e) => {
@@ -362,7 +289,8 @@ export default function UploadSection({ onAnalysisComplete }) {
     } catch (error) {
       console.error("Error polling face scan status:", error);
     }
-  }; // Only poll when smart scan is actively running
+  };
+
   useEffect(() => {
     if (isSmartScanActive) {
       const intervalId = setInterval(pollFaceScanStatus, 2000);
@@ -394,7 +322,6 @@ export default function UploadSection({ onAnalysisComplete }) {
       const formData = new FormData();
       formData.append("file", selectedImage);
 
-      // Call both endpoints and handle their responses individually
       const responses = await Promise.allSettled([
         fetch(`${API_URL}/predict`, {
           method: "POST",
@@ -410,28 +337,23 @@ export default function UploadSection({ onAnalysisComplete }) {
       let resultV1 = null;
       let resultV2 = null;
 
-      // Process model 1.0 response
-      if (responseV1.status === 'fulfilled' && responseV1.value.ok) {
+      if (responseV1.status === "fulfilled" && responseV1.value.ok) {
         resultV1 = await responseV1.value.json();
       }
 
-      // Process model 2.0 response
-      if (responseV2.status === 'fulfilled' && responseV2.value.ok) {
+      if (responseV2.status === "fulfilled" && responseV2.value.ok) {
         resultV2 = await responseV2.value.json();
       }
 
-      // Store results
       setModelResults({
         "1.0": resultV1,
         "2.0": resultV2,
       });
 
-      // If both models failed, show error
       if (!resultV1 && !resultV2) {
         throw new Error("Erreur lors de l'analyse de l'image.");
       }
 
-      // Set active model to whichever one succeeded
       if (!resultV1 && resultV2) {
         setActiveModel("2.0");
         onAnalysisComplete(resultV2, previewUrl);
@@ -450,7 +372,6 @@ export default function UploadSection({ onAnalysisComplete }) {
     }
   };
 
-  // Add this new effect to handle model switching
   useEffect(() => {
     if (modelResults[activeModel]) {
       onAnalysisComplete(modelResults[activeModel], previewUrl);
@@ -459,13 +380,6 @@ export default function UploadSection({ onAnalysisComplete }) {
 
   const startCamera = async (mode = "normal") => {
     try {
-      // Check if terms are accepted before starting camera
-      if (!termsAccepted) {
-        setShowTerms(true);
-        return;
-      }
-
-      // Always stop current mode first
       if (isFaceScanning || isSmartScanActive) {
         try {
           await fetch(`${API_URL}/stop_camera`, { method: "POST" });
@@ -474,41 +388,34 @@ export default function UploadSection({ onAnalysisComplete }) {
         }
       }
 
-      // Stop current camera stream if it exists
       if (streamRef.current) {
         const tracks = streamRef.current.getTracks();
         tracks.forEach((track) => track.stop());
         streamRef.current = null;
       }
 
-      // Clear any existing intervals
       if (statusPollingInterval) {
         clearInterval(statusPollingInterval);
         setStatusPollingInterval(null);
       }
 
-      // Reset states before starting new mode
       setIsFaceScanning(false);
       setIsSmartScanActive(false);
       setFaceScanStatus(null);
       setShowCamera(true);
       if (mode === "scan") {
-        // First clean up any existing state
         setIsFaceScanning(true);
         setIsSmartScanActive(true);
-        // Reset face scan status
         setFaceScanStatus({
           snapshots_taken: { center: false, right: false, left: false },
           current_angle: "center",
           completed: false,
         });
 
-        // Clear video source before switching to face scan stream
         if (videoRef.current) {
           videoRef.current.srcObject = null;
         }
 
-        // Initialize a new smart scan session
         try {
           const response = await fetch(`${API_URL}/face_scan`, {
             method: "GET",
@@ -524,7 +431,6 @@ export default function UploadSection({ onAnalysisComplete }) {
           return;
         }
       } else {
-        // First ensure face scanning is completely stopped
         if (isFaceScanning) {
           try {
             await fetch(`${API_URL}/stop_camera`, {
@@ -533,7 +439,6 @@ export default function UploadSection({ onAnalysisComplete }) {
           } catch (error) {
             console.error("Error stopping camera on server:", error);
           }
-          // Clear the polling immediately when switching modes
           if (statusPollingInterval) {
             clearInterval(statusPollingInterval);
             setStatusPollingInterval(null);
@@ -541,7 +446,6 @@ export default function UploadSection({ onAnalysisComplete }) {
           setFaceScanStatus(null);
         }
         setIsFaceScanning(false);
-        // Original camera behavior
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user" },
         });
@@ -559,13 +463,13 @@ export default function UploadSection({ onAnalysisComplete }) {
       setIsFaceScanning(false);
     }
   };
+
   const stopCamera = async () => {
     if (statusPollingInterval) {
       clearInterval(statusPollingInterval);
       setStatusPollingInterval(null);
     }
 
-    // If we're in face scanning mode, call the stop_camera endpoint
     if (isFaceScanning || isSmartScanActive) {
       try {
         await fetch(`${API_URL}/stop_camera`, {
@@ -576,7 +480,6 @@ export default function UploadSection({ onAnalysisComplete }) {
       }
     }
 
-    // Stop local camera stream if it exists
     if (streamRef.current) {
       const tracks = streamRef.current.getTracks();
       tracks.forEach((track) => track.stop());
@@ -616,19 +519,16 @@ export default function UploadSection({ onAnalysisComplete }) {
   };
 
   const handleChangeImage = () => {
-    // Reset image states
     setImage(null);
     setPreviewUrl(null);
     setSelectedImage(null);
     setError(null);
 
-    // Reset model states
     setModelResults({ "1.0": null, "2.0": null });
     setActiveModel("1.0");
     setIsAnalyzing(false);
     setIsAnalyzingV2(false);
 
-    // Reset analysis results in parent component
     onAnalysisComplete(null, null);
   };
 
@@ -651,7 +551,6 @@ export default function UploadSection({ onAnalysisComplete }) {
     </svg>
   );
 
-  // Enhance the CameraView component to better handle face scanning
   const CameraView = () => {
     const getAngleInstructions = () => {
       if (!faceScanStatus?.current_angle) return "";
@@ -791,13 +690,6 @@ export default function UploadSection({ onAnalysisComplete }) {
         />
       )}
 
-      {showTerms && (
-        <TermsAndConditions
-          acceptTerms={acceptTerms}
-          rejectTerms={rejectTerms}
-        />
-      )}
-
       <div className="flex flex-col items-center">
         {image ? (
           <div className="relative w-full max-w-[250px] h-[250px] sm:w-64 sm:h-64 mb-6 rounded-lg overflow-hidden">
@@ -870,7 +762,8 @@ export default function UploadSection({ onAnalysisComplete }) {
               >
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Changer d'image
-              </Button>              {modelResults["1.0"] && modelResults["2.0"] ? (
+              </Button>
+              {modelResults["1.0"] && modelResults["2.0"] ? (
                 <div className="flex gap-2">
                   <Button
                     onClick={() => setActiveModel("1.0")}
