@@ -95,21 +95,21 @@ export default function Home() {
       )}
       <Disclaimer />
       
-      {/* Conditions d'utilisation au bas de la page - version simplifiée */}
+      {/* Conditions d&apos;utilisation au bas de la page - version simplifiée */}
       <div className="w-full max-w-4xl mt-8 mb-10 border-t pt-6">
         <h3 className="text-xl font-bold mb-4 text-center" style={{ color: brandColors.primary }}>
-          Conditions d'Utilisation et Confidentialité
+          Conditions d&apos;Utilisation et Confidentialité
         </h3>
         
         <div className="bg-gray-50 p-6 rounded-lg border text-sm text-gray-700 max-h-64 overflow-y-auto">
-          <p className="font-medium mb-4">En utilisant notre service d'analyse de peau, vous acceptez les conditions suivantes:</p>
+          <p className="font-medium mb-4">En utilisant notre service d&apos;analyse de peau, vous acceptez les conditions suivantes:</p>
           
           <ul className="list-disc pl-5 space-y-2 mb-4">
             <li>
-              <strong>Notre service n'est pas un diagnostic médical</strong> et ne remplace pas la consultation d'un professionnel de santé.
+              <strong>Notre service n&apos;est pas un diagnostic médical</strong> et ne remplace pas la consultation d&apos;un professionnel de santé.
             </li>
             <li>
-              Les images téléchargées sont analysées par notre système et peuvent être conservées jusqu'à 12 mois pour améliorer notre service.
+              Les images téléchargées sont analysées par notre système et peuvent être conservées jusqu&apos;à 12 mois pour améliorer notre service.
             </li>
             <li>
               Vos données sont traitées de manière confidentielle et ne sont pas partagées avec des tiers sans votre consentement.
@@ -120,7 +120,7 @@ export default function Home() {
           </ul>
           
           <p className="mt-4 text-xs text-gray-500">
-            Pour consulter nos conditions d'utilisation complètes, veuillez contacter glamflowskincare@gmail.com
+            Pour consulter nos conditions d&apos;utilisation complètes, veuillez contacter glamflowskincare@gmail.com
           </p>
         </div>
       </div>
