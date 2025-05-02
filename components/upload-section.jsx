@@ -453,6 +453,7 @@ export default function UploadSection({ onAnalysisComplete }) {
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          videoRef.current.style.transform = "scaleX(-1)";
           await videoRef.current.play();
         }
       }
@@ -542,10 +543,10 @@ export default function UploadSection({ onAnalysisComplete }) {
       <ellipse
         cx="50"
         cy="50"
-        rx="35"
-        ry="45"
+        rx="40"
+        ry="50"
         stroke={`${brandColors.primary}80`}
-        strokeWidth="2"
+        strokeWidth="1"
         strokeDasharray="4 2"
       />
     </svg>
