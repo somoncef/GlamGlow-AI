@@ -22,6 +22,17 @@ const API_URL =
     ? process.env.NEXT_PUBLIC_API_URL
     : "http://localhost:5000";
 
+const SKINCARE_TIPS = [
+  "💧 Hydratez votre peau matin et soir",
+  "🧴 Appliquez toujours votre crème solaire",
+  "💆‍♀️ Évitez de toucher votre visage avec vos mains",
+  "🌙 Le sommeil est essentiel pour une belle peau",
+  "💦 Buvez beaucoup d'eau pour une peau éclatante",
+  "🧼 Nettoyez votre visage en douceur",
+  "🥗 Une alimentation équilibrée améliore votre peau",
+  "😌 Le stress peut affecter votre peau, pensez à vous détendre",
+];
+
 export default function UploadSection({ onAnalysisComplete }) {
   const [image, setImage] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
@@ -632,6 +643,45 @@ export default function UploadSection({ onAnalysisComplete }) {
     );
   };
 
+  const ScanOverlay = ({ brandColors }) => {
+    const [currentTip, setCurrentTip] = useState(SKINCARE_TIPS[0]);
+
+    useEffect(() => {
+      const interval = setInterval(() => {
+        setCurrentTip(SKINCARE_TIPS[Math.floor(Math.random() * SKINCARE_TIPS.length)]);
+      }, 3000);
+
+      return () => clearInterval(interval);
+    }, []);
+
+    return (
+      <div className="absolute inset-0 overflow-hidden">
+        {/* Scanning effect container */}
+        <div className="absolute inset-0 bg-black/5 backdrop-blur-[1px]">
+          {/* Scanning line */}
+          <div 
+            className="absolute w-full h-[2px] left-0 animate-scan-line"
+            style={{
+              background: `linear-gradient(90deg, 
+                transparent 0%,
+                ${brandColors.primary}40 20%,
+                ${brandColors.primary} 50%,
+                ${brandColors.primary}40 80%,
+                transparent 100%)`
+            }}
+          />
+
+          {/* Tips display */}
+          <div className="absolute bottom-0 left-0 right-0 p-4 bg-black/50 backdrop-blur-sm">
+            <p className="text-white text-sm text-center transition-opacity duration-500">
+              {currentTip}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <Card className="p-4 sm:p-6 mb-8 md:mb-10 bg-white shadow-sm rounded-xl">
       <div className="text-center mb-4 sm:mb-6 relative">
@@ -700,6 +750,9 @@ export default function UploadSection({ onAnalysisComplete }) {
               fill
               className="object-cover"
             />
+            {(isAnalyzing || isAnalyzingV2) && !modelResults["1.0"] && !modelResults["2.0"] && (
+              <ScanOverlay brandColors={brandColors} />
+            )}
           </div>
         ) : showCamera ? (
           <CameraView />

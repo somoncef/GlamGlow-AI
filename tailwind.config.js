@@ -7,11 +7,16 @@ module.exports = {
   ],
   theme: {
     extend: {
-      colors: {
-        primary: 'var(--color-primary)',
-        secondary: 'var(--color-secondary)',
+      animation: {
+        'scan-line': 'scan 2s linear infinite',
+      },
+      keyframes: {
+        'scan': {
+          '0%': { transform: 'translateY(-100%)' },
+          '100%': { transform: 'translateY(200%)' }
+        }
       },
     },
   },
   plugins: [],
-}
+};
