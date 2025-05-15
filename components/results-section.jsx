@@ -111,7 +111,7 @@ const filterAndValidateDetections = (detections) => {
 const getColorForDetection = (className, modelVersion) => {
   return modelVersion === '2.0' ? 
     (secondModelClassColors[className] || "rgba(79, 70, 229, 0.7)") :
-    (firstModelColors[className] || "rgba(79, 70, 229, 0.7)");
+    (secondModelClassColors[className] || "rgba(79, 70, 229, 0.7)");
 };
 
 export default function ResultsSection({ results, imageUrl }) {
