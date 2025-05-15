@@ -38,11 +38,9 @@ export default function UploadSection({ onAnalysisComplete }) {
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isAnalyzingV2, setIsAnalyzingV2] = useState(false);
   const [activeModel, setActiveModel] = useState("1.0");
   const [modelResults, setModelResults] = useState({
     "1.0": null,
-    "2.0": null,
   });
   const [showCamera, setShowCamera] = useState(false);
   const [showCameraDropdown, setShowCameraDropdown] = useState(false);
@@ -326,52 +324,23 @@ export default function UploadSection({ onAnalysisComplete }) {
     }
 
     setIsAnalyzing(true);
-    setIsAnalyzingV2(true);
     setError(null);
 
     try {
       const formData = new FormData();
       formData.append("file", selectedImage);
 
-      const responses = await Promise.allSettled([
-        fetch(`${API_URL}/predict`, {
-          method: "POST",
-          body: formData,
-        }),
-        fetch(`${API_URL}/predict/2.0`, {
-          method: "POST",
-          body: formData,
-        }),
-      ]);
-
-      const [responseV1, responseV2] = responses;
-      let resultV1 = null;
-      let resultV2 = null;
-
-      if (responseV1.status === "fulfilled" && responseV1.value.ok) {
-        resultV1 = await responseV1.value.json();
-      }
-
-      if (responseV2.status === "fulfilled" && responseV2.value.ok) {
-        resultV2 = await responseV2.value.json();
-      }
-
-      setModelResults({
-        "1.0": resultV1,
-        "2.0": resultV2,
+      const response = await fetch(`${API_URL}/predict`, {
+        method: "POST",
+        body: formData,
       });
 
-      if (!resultV1 && !resultV2) {
+      if (!response.ok) {
         throw new Error("Erreur lors de l'analyse de l'image.");
       }
 
-      if (!resultV1 && resultV2) {
-        setActiveModel("2.0");
-        onAnalysisComplete(resultV2, previewUrl);
-      } else {
-        setActiveModel("1.0");
-        onAnalysisComplete(resultV1, previewUrl);
-      }
+      const result = await response.json();
+      onAnalysisComplete(result, previewUrl);
     } catch (err) {
       console.error("Error analyzing image:", err);
       setError(
@@ -379,7 +348,6 @@ export default function UploadSection({ onAnalysisComplete }) {
       );
     } finally {
       setIsAnalyzing(false);
-      setIsAnalyzingV2(false);
     }
   };
 
@@ -536,10 +504,9 @@ export default function UploadSection({ onAnalysisComplete }) {
     setSelectedImage(null);
     setError(null);
 
-    setModelResults({ "1.0": null, "2.0": null });
+    setModelResults({ "1.0": null });
     setActiveModel("1.0");
     setIsAnalyzing(false);
-    setIsAnalyzingV2(false);
 
     onAnalysisComplete(null, null);
   };
@@ -750,7 +717,7 @@ export default function UploadSection({ onAnalysisComplete }) {
               fill
               className="object-cover"
             />
-            {(isAnalyzing || isAnalyzingV2) && !modelResults["1.0"] && !modelResults["2.0"] && (
+            {isAnalyzing && !modelResults["1.0"] && (
               <ScanOverlay brandColors={brandColors} />
             )}
           </div>
@@ -817,71 +784,26 @@ export default function UploadSection({ onAnalysisComplete }) {
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Changer d'image
               </Button>
-              {modelResults["1.0"] && modelResults["2.0"] ? (
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => setActiveModel("1.0")}
-                    className={`flex-1 ${
-                      activeModel === "1.0" ? "ring-2" : ""
-                    }`}
-                    style={{
-                      backgroundColor:
-                        activeModel === "1.0" ? brandColors.primary : "white",
-                      color:
-                        activeModel === "1.0" ? "white" : brandColors.primary,
-                      border: `1px solid ${brandColors.primary}`,
-                    }}
-                  >
-                    <ArrowLeft
-                      className={`h-4 w-4 ${
-                        activeModel === "1.0" ? "animate-pulse" : ""
-                      }`}
-                    />
-                    V1
-                  </Button>
-                  <Button
-                    onClick={() => setActiveModel("2.0")}
-                    className={`flex-1 ${
-                      activeModel === "2.0" ? "ring-2" : ""
-                    }`}
-                    style={{
-                      backgroundColor:
-                        activeModel === "2.0" ? brandColors.primary : "white",
-                      color:
-                        activeModel === "2.0" ? "white" : brandColors.primary,
-                      border: `1px solid ${brandColors.primary}`,
-                    }}
-                  >
-                    V2
-                    <ArrowRight
-                      className={`h-4 w-4 ${
-                        activeModel === "2.0" ? "animate-pulse" : ""
-                      }`}
-                    />
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  onClick={analyzeImage}
-                  disabled={isAnalyzing || isAnalyzingV2}
-                  className="flex-1 text-gray-800 hover:text-gray-500"
-                  style={{
-                    backgroundColor: brandColors.primary,
-                  }}
-                >
-                  {isAnalyzing || isAnalyzingV2 ? (
-                    <>
-                      <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                      Analyse en cours...
-                    </>
-                  ) : (
-                    <>
-                      <ScanFace className="mr-2 h-4 w-4" />
-                      <span>Analyser ma peau</span>
-                    </>
-                  )}
-                </Button>
-              )}
+              <Button
+                onClick={analyzeImage}
+                disabled={isAnalyzing}
+                className="flex-1 text-gray-800 hover:text-gray-500"
+                style={{
+                  backgroundColor: brandColors.primary,
+                }}
+              >
+                {isAnalyzing ? (
+                  <>
+                    <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                    Analyse en cours...
+                  </>
+                ) : (
+                  <>
+                    <ScanFace className="mr-2 h-4 w-4" />
+                    <span>Analyser ma peau</span>
+                  </>
+                )}
+              </Button>
             </>
           ) : (
             <>
