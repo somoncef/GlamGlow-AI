@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# GlamFlow – Application d’Analyse IA de la Peau
 
-## Getting Started
+<img width="256" height="256" alt="image" src="https://github.com/user-attachments/assets/55cb8db8-41a6-42ac-8cfb-15018563cf31" />
 
-First, run the development server:
+**GlamFlow** est une application web qui permet d’analyser la peau à partir d’une photo de visage et de générer des recommandations personnalisées de soins.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Démo
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Vous pouvez tester l’application en ligne ici : [GlamFlow Web App](https://app.glamflow.ma/)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Fonctionnalités
 
-To learn more about Next.js, take a look at the following resources:
+- Téléversez une photo de votre visage pour recevoir une **analyse personnalisée** de votre peau.
+- Détection du type de peau : **normale, grasse ou sèche** via **YOLO11**.
+- Génération de **routines et recommandations produits** adaptés à votre type de peau.
+- Interface utilisateur intuitive développée avec **Next.js**.
+- Backend Python pour le traitement des images et l’IA.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Instructions d’utilisation
 
-## Deploy on Vercel
+1. Prenez ou téléchargez une photo de face bien éclairée, sans maquillage.
+2. Glissez-déposez l’image, collez-la ou utilisez le bouton “Importer”.
+3. Recevez une analyse personnalisée et des recommandations de soins.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Note :** Cette analyse ne constitue pas un diagnostic médical. Pour tout problème persistant, consultez un dermatologue.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## Technologies Utilisées
+
+- **Frontend :** Next.js
+- **Backend :** Python
+- **IA :** YOLO11 pour la détection et l’analyse de la peau
+- **Déploiement :** [indiquez si vous utilisez Docker, Vercel, ou autre]
+
+---
+
+## Confidentialité et Conditions d’Utilisation
+
+- Les images téléchargées sont analysées par le système et peuvent être conservées jusqu’à **12 mois** pour améliorer le service.  
+- Vos données sont traitées de manière **confidentielle** et ne sont pas partagées sans consentement.  
+- L’analyse peut comporter des erreurs ; **aucune garantie de précision à 100%**.  
+
+Pour plus de détails, contactez : [glamflowskincare@gmail.com](mailto:glamflowskincare@gmail.com)
+
+---
+
+## Screenshots
+
+![Upload Page](path-to-screenshot1.png)  
+![Analysis Result](path-to-screenshot2.png)
+
+---
+
+## Contribution
+
+Les contributions sont les bienvenues ! Veuillez ouvrir une **issue** ou un **pull request** pour proposer des améliorations.
+
+---
+
+## Licence
+
+Indiquez la licence ici (MIT, GPL, etc.).
