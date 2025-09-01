@@ -37,7 +37,7 @@ Vous pouvez tester l’application en ligne ici : [GlamFlow Web App](https://app
 - **Frontend :** Next.js
 - **Backend :** Python
 - **IA :** YOLO11 pour la détection et l’analyse de la peau
-- **Déploiement :** [indiquez si vous utilisez Docker, Vercel, ou autre]
+- **Déploiement :** Vercel - Hugging face
 
 ---
 
@@ -53,8 +53,15 @@ Pour plus de détails, contactez : [glamflowskincare@gmail.com](mailto:glamflows
 
 ## Screenshots
 
-![Upload Page](path-to-screenshot1.png)  
-![Analysis Result](path-to-screenshot2.png)
+<img width="783" height="852" alt="Image" src="https://github.com/user-attachments/assets/fba4a608-fc60-4be5-bbbd-8f8f85a786ea" />
+
+<img width="1024" height="724" alt="Image" src="https://github.com/user-attachments/assets/35dbfae8-818e-4a75-88ac-4bc58d9f4352" />
+
+<img width="1125" height="882" alt="Image" src="https://github.com/user-attachments/assets/14fd499f-020a-4740-ace8-e205183ec2b0" />
+
+<img width="1118" height="565" alt="Image" src="https://github.com/user-attachments/assets/5b49782f-9a0a-4c1f-8696-c8d7fbf2b466" />
+
+<img width="1017" height="883" alt="Image" src="https://github.com/user-attachments/assets/74149153-092a-42cb-a435-4bbb7624a434" />
 
 ---
 
@@ -62,8 +69,3 @@ Pour plus de détails, contactez : [glamflowskincare@gmail.com](mailto:glamflows
 
 Les contributions sont les bienvenues ! Veuillez ouvrir une **issue** ou un **pull request** pour proposer des améliorations.
 
----
-
-## Licence
-
-Indiquez la licence ici (MIT, GPL, etc.).
